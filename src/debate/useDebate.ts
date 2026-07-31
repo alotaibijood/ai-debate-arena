@@ -73,26 +73,18 @@ export function useDebate() {
   useEffect(() => stopReveal, [stopReveal]);
 
   const finishTurn = useCallback((turn: Turn) => {
-    setState((s) => {
-      const judged = scoreTurn(turn, s.judge);
-      return {
-        ...s,
-        status: "judging",
-        judging: true,
-        revealedWords: turn.text.split(" ").length,
-        emotions: { ...s.emotions, [turn.agent]: "listening" },
-        logs: log(
-          s,
-          "info",
-          `judge · scoring ${turn.id} · interim · weights ${Object.values(s.judge.weights).join("/")}`,
-        ),
-        scores: s.scores,
-        currentRationale: null,
-        winner: null,
-        telemetry: { ...s.telemetry },
-        _pending: judged,
-      } as DebateState;
-    });
+    setState((s) => ({
+      ...s,
+      status: "judging",
+      judging: true,
+      revealedWords: turn.text.split(" ").length,
+      emotions: { ...s.emotions, [turn.agent]: "listening" },
+      logs: log(
+        s,
+        "info",
+        `judge · scoring ${turn.id} · interim · weights ${Object.values(s.judge.weights).join("/")}`,
+      ),
+    }));
 
     setTimeout(() => {
       setState((s) => {
