@@ -94,7 +94,7 @@ function Arena() {
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex flex-1 flex-col items-stretch gap-6 px-4 py-6 lg:flex-row lg:gap-10 lg:px-10">
+      <main className="flex flex-1 flex-col items-stretch justify-center gap-6 px-4 py-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border lg:block" />
         <AgentStage id="beta" ctrl={ctrl} />
