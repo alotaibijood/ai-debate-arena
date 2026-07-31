@@ -87,8 +87,8 @@ export function buildTurns(rounds: number): Turn[] {
         id: `r${r}-${agent}`,
         agent,
         round: r,
-        text: lines[idx],
-        reasoning: REASONING[idx],
+        text: lines[idx]!,
+        reasoning: REASONING[idx]!,
         emotion: r % 2 === 0 && agent === "beta" ? "conceding" : "pointed",
         tokens: 180 + idx * 37 + (agent === "beta" ? 24 : 0),
         durationMs: 3200 + idx * 480,
@@ -112,7 +112,7 @@ export function scoreTurn(turn: Turn, judge: JudgeConfig): TurnScore {
     round: turn.round,
     score,
     criteria,
-    rationale: RATIONALES[(seed * 3) % RATIONALES.length],
+    rationale: RATIONALES[(seed * 3) % RATIONALES.length]!,
     reasons: criteriaReasons(turn.agent),
   };
 }
@@ -127,7 +127,7 @@ function agent(name: string, port: number, model: string, voice: string): AgentC
     topP: 0.9,
     thinking: 1,
     tonePreset: "Diplomatic",
-    systemPrompt: TONE_PRESETS.Diplomatic,
+    systemPrompt: TONE_PRESETS["Diplomatic"]!,
     voice,
     connection: "checking",
     testResult: null,
