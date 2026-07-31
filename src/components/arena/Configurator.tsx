@@ -118,7 +118,7 @@ function AgentTab({ id, ctrl }: { id: AgentId; ctrl: DebateController }) {
         min={0}
         max={2}
         step={1}
-        hint={thinkLabels[cfg.thinking]}
+        hint={thinkLabels[cfg.thinking] ?? "Balanced"}
         onChange={(v) => ctrl.updateAgent(id, { thinking: v })}
       />
       <Row label="Tone preset">
