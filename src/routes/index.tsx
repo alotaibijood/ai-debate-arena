@@ -45,7 +45,7 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const cfg = state.agents[id];
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
-      <div className="h-[clamp(4.5rem,17vh,13rem)] w-[clamp(4rem,14vh,11rem)] shrink-0">
+      <div className="h-[clamp(5rem,21vh,15rem)] w-[clamp(4.5rem,17vh,12rem)] shrink-0">
         <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
       </div>
       <span
@@ -56,7 +56,7 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
       >
         {cfg.name}
       </span>
-      <div className="flex min-h-0 w-full flex-1 items-start justify-center">
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center landscape:items-start">
         {active && state.currentTurn ? (
           <SpeechBubble turn={state.currentTurn} revealedWords={state.revealedWords} side={id} />
         ) : null}
