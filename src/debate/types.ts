@@ -4,6 +4,8 @@ export type ConnectionState = "checking" | "online" | "offline";
 
 export type EmotionalState = "idle" | "listening" | "speaking" | "pointed" | "conceding";
 
+export type JudgeEmotionalState = "idle" | "attentive" | "deliberating" | "pleased" | "serious";
+
 export type DebateStatus = "intake" | "round_in_progress" | "judging" | "complete";
 
 export type ExecutionMode = "auto" | "live" | "simulation";
@@ -97,6 +99,7 @@ export interface DebateState {
   revealedWords: number;
   paused: boolean;
   emotions: Record<AgentId, EmotionalState>;
+  judgeEmotion: JudgeEmotionalState;
   scores: TurnScore[];
   lean: number; // -1 (alpha) .. 1 (beta)
   currentRationale: string | null;

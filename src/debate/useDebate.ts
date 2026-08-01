@@ -77,6 +77,7 @@ export function useDebate() {
       ...s,
       status: "judging",
       judging: true,
+      judgeEmotion: "deliberating",
       revealedWords: turn.text.split(" ").length,
       emotions: { ...s.emotions, [turn.agent]: "listening" },
       logs: log(
@@ -113,6 +114,7 @@ export function useDebate() {
           lean,
           currentRationale: judged.rationale,
           status: isLast ? "complete" : "round_in_progress",
+          judgeEmotion: isLast ? "pleased" : "serious",
           winner,
           currentTurn: isLast ? null : s.currentTurn,
           activeAgent: isLast ? null : s.activeAgent,
@@ -205,6 +207,7 @@ export function useDebate() {
         revealedWords: 0,
         currentRationale: null,
         paused: false,
+        judgeEmotion: "attentive",
         emotions: {
           alpha: turn.agent === "alpha" ? turn.emotion : "listening",
           beta: turn.agent === "beta" ? turn.emotion : "listening",
@@ -263,7 +266,12 @@ export function useDebate() {
   }, []);
 
   const rescore = useCallback(() => {
-    setState((s) => ({ ...s, judging: true, logs: log(s, "info", "judge · re-score requested") }));
+    setState((s) => ({
+      ...s,
+      judging: true,
+      judgeEmotion: "deliberating",
+      logs: log(s, "info", "judge · re-score requested"),
+    }));
     setTimeout(() => {
       setState((s) => {
         const scores = s.scores.map((sc) => {
@@ -274,7 +282,14 @@ export function useDebate() {
           (acc, sc) => Math.max(-1, Math.min(1, acc + leanDelta(sc.score, s.judge.maxScore, sc.agent))),
           0,
         );
-        return { ...s, scores, lean, judging: false, logs: log(s, "res", "judge · re-score complete") };
+        return {
+          ...s,
+          scores,
+          lean,
+          judging: false,
+          judgeEmotion: "serious",
+          logs: log(s, "res", "judge · re-score complete"),
+        };
       });
     }, 800);
   }, [turns]);

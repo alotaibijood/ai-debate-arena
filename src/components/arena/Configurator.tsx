@@ -1,4 +1,4 @@
-import { RefreshCw, Copy, Loader2 } from "lucide-react";
+import { RefreshCw, Copy, Loader2, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -286,15 +286,30 @@ export function Configurator({
             <p className="text-xs tracking-widest text-judge uppercase">Global</p>
             {g.ttsEndpoints.map((ep, i) => (
               <Row key={i} label={`TTS endpoint ${i + 1}`}>
-                <Input
-                  value={ep}
-                  className="font-mono text-xs"
-                  onChange={(e) => {
-                    const next = [...g.ttsEndpoints];
-                    next[i] = e.target.value;
-                    ctrl.updateGlobal({ ttsEndpoints: next });
-                  }}
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={ep}
+                    className="font-mono text-xs"
+                    onChange={(e) => {
+                      const next = [...g.ttsEndpoints];
+                      next[i] = e.target.value;
+                      ctrl.updateGlobal({ ttsEndpoints: next });
+                    }}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove TTS endpoint ${i + 1}`}
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                    onClick={() =>
+                      ctrl.updateGlobal({
+                        ttsEndpoints: g.ttsEndpoints.filter((_, idx) => idx !== i),
+                      })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </Row>
             ))}
             <Button
