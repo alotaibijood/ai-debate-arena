@@ -79,7 +79,6 @@ export function useDebate() {
       judging: true,
       judgeEmotion: "deliberating",
       revealedWords: turn.text.split(" ").length,
-      emotions: { ...s.emotions, [turn.agent]: "listening" },
       logs: log(
         s,
         "info",
