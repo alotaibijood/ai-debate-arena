@@ -89,7 +89,6 @@ export function buildTurns(rounds: number): Turn[] {
         round: r,
         text: lines[idx]!,
         reasoning: REASONING[idx]!,
-        emotion: r % 2 === 0 && agent === "beta" ? "conceding" : "pointed",
         tokens: 180 + idx * 37 + (agent === "beta" ? 24 : 0),
         durationMs: 3200 + idx * 480,
         ttftMs: 210 + idx * 35,

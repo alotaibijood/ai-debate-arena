@@ -36,8 +36,8 @@ function AgentPill({ cfg, side }: { cfg: AgentConfig; side: "alpha" | "beta" }) 
 export function HeaderRow({ state }: { state: DebateState }) {
   const scored = state.scores.length;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="flex items-center gap-2">
+    <div className="grid grid-cols-1 items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_1fr]">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
         <span className="rounded-md bg-surface px-2.5 py-1 text-[clamp(0.6rem,1.3vh,0.85rem)] font-semibold tracking-wide uppercase">
           Round {Math.max(1, state.round)} of {state.global.rounds}
         </span>
@@ -56,8 +56,8 @@ export function HeaderRow({ state }: { state: DebateState }) {
         </span>
       </div>
 
-      <div className="order-last flex w-full flex-col items-center sm:order-none sm:w-auto">
-        <div className="h-[clamp(3.5rem,11vh,7rem)] w-[clamp(3rem,9vh,5.5rem)]">
+      <div className="order-last flex flex-col items-center justify-self-center sm:order-none">
+        <div className="h-[clamp(3.5rem,11vh,7rem)] w-[clamp(3.2rem,9.5vh,6rem)]">
           <JudgeAvatar emotion={state.judgeEmotion} active={state.judging} />
         </div>
         <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export function HeaderRow({ state }: { state: DebateState }) {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
         <AgentPill cfg={state.agents.alpha} side="alpha" />
         <AgentPill cfg={state.agents.beta} side="beta" />
       </div>

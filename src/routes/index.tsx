@@ -43,9 +43,10 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const { state } = ctrl;
   const active = state.activeAgent === id;
   const cfg = state.agents[id];
+  const hasBubble = active && state.currentTurn !== null;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
-      <div className="h-[clamp(4.5rem,17vh,13rem)] w-[clamp(4rem,14vh,11rem)] shrink-0">
+      <div className="h-[clamp(5rem,21vh,20rem)] w-[clamp(4.5rem,17vh,16rem)] shrink-0">
         <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
       </div>
       <span
@@ -56,8 +57,13 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
       >
         {cfg.name}
       </span>
-      <div className="flex min-h-0 w-full flex-1 items-start justify-center">
-        {active && state.currentTurn ? (
+      <div
+        className={
+          "flex w-full items-center justify-center landscape:items-start " +
+          (hasBubble ? "min-h-0 flex-1" : "landscape:min-h-0 landscape:flex-1")
+        }
+      >
+        {hasBubble && state.currentTurn ? (
           <SpeechBubble turn={state.currentTurn} revealedWords={state.revealedWords} side={id} />
         ) : null}
       </div>
@@ -75,7 +81,7 @@ function Arena() {
     state.winner === "draw" ? "Draw" : state.winner ? state.agents[state.winner].name : null;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+    <div className="flex min-h-[100dvh] flex-col bg-background">
       <div className="flex items-center justify-between gap-2 px-3 pt-[clamp(0.25rem,1vh,0.75rem)]">
         <Button variant="ghost" size="sm" className="shrink-0 gap-2" onClick={() => setConfigOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
@@ -96,7 +102,7 @@ function Arena() {
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.35rem,1.2vh,1.25rem)] landscape:flex-row landscape:items-stretch">
+      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />

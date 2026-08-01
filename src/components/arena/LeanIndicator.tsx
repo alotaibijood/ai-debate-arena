@@ -41,14 +41,14 @@ export function LeanIndicator({ state }: { state: DebateState }) {
         {/* centre post */}
         <div className="absolute top-1/2 left-1/2 h-[clamp(1rem,2.4vh,1.7rem)] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-border" />
 
-        {/* knot */}
+        {/* knot — the wrapper owns the position, the inner node only scales */}
         <div
-          className="absolute top-1/2 transition-[left] duration-700 ease-out"
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-out"
           style={{ left: `${pct}%` }}
         >
           <div
             className={cn(
-              "grid h-[clamp(1.4rem,3.2vh,2.4rem)] w-[clamp(1.4rem,3.2vh,2.4rem)] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background",
+              "grid h-[clamp(1.4rem,3.2vh,2.4rem)] w-[clamp(1.4rem,3.2vh,2.4rem)] place-items-center rounded-full border-2 border-background",
               state.judging && "lean-throb",
             )}
             style={{

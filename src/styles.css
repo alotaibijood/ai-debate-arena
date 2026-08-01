@@ -270,10 +270,10 @@
 @keyframes lean-throb {
   0%,
   100% {
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1);
   }
   50% {
-    transform: translate(-50%, -50%) scale(1.12);
+    transform: scale(1.14);
   }
 }
 
