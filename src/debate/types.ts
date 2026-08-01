@@ -2,9 +2,15 @@ export type AgentId = "alpha" | "beta";
 
 export type ConnectionState = "checking" | "online" | "offline";
 
-export type EmotionalState = "idle" | "listening" | "speaking" | "pointed" | "conceding";
+export type EmotionalState =
+  | "idle"
+  | "speaking"
+  | "happy"
+  | "frustrated"
+  | "smug"
+  | "dejected";
 
-export type JudgeEmotionalState = "idle" | "attentive" | "deliberating" | "pleased" | "serious";
+export type JudgeEmotionalState = "idle" | "deliberating" | "verdict";
 
 export type DebateStatus = "intake" | "round_in_progress" | "judging" | "complete";
 
@@ -66,7 +72,6 @@ export interface Turn {
   round: number;
   text: string;
   reasoning?: string;
-  emotion: EmotionalState;
   tokens: number;
   durationMs: number;
   ttftMs: number;
