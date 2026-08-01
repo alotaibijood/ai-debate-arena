@@ -75,7 +75,7 @@ function Arena() {
     state.winner === "draw" ? "Draw" : state.winner ? state.agents[state.winner].name : null;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+    <div className="flex min-h-[100dvh] flex-col bg-background">
       <div className="flex items-center justify-between gap-2 px-3 pt-[clamp(0.25rem,1vh,0.75rem)]">
         <Button variant="ghost" size="sm" className="shrink-0 gap-2" onClick={() => setConfigOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
@@ -96,7 +96,7 @@ function Arena() {
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.35rem,1.2vh,1.25rem)] landscape:flex-row landscape:items-stretch">
+      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />
