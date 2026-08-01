@@ -106,6 +106,19 @@ export function useDebate() {
             : alphaTotal > betaTotal
               ? ("alpha" as const)
               : ("beta" as const);
+        const gained = judged.score >= s.judge.maxScore / 2;
+        const opponent: AgentId = turn.agent === "alpha" ? "beta" : "alpha";
+        const reaction: DebateState["emotions"] = {
+          ...s.emotions,
+          [turn.agent]: gained ? "happy" : "frustrated",
+          [opponent]: gained ? "frustrated" : "happy",
+        };
+        const endEmotions: DebateState["emotions"] =
+          winner === "draw"
+            ? { alpha: "idle", beta: "idle" }
+            : winner === "alpha"
+              ? { alpha: "smug", beta: "dejected" }
+              : { alpha: "dejected", beta: "smug" };
         return {
           ...s,
           judging: false,
@@ -113,11 +126,11 @@ export function useDebate() {
           lean,
           currentRationale: judged.rationale,
           status: isLast ? "complete" : "round_in_progress",
-          judgeEmotion: isLast ? "pleased" : "serious",
+          judgeEmotion: isLast ? "verdict" : "idle",
           winner,
           currentTurn: isLast ? null : s.currentTurn,
           activeAgent: isLast ? null : s.activeAgent,
-          emotions: isLast ? { alpha: "idle", beta: "idle" } : s.emotions,
+          emotions: isLast ? endEmotions : reaction,
           telemetry: {
             ...s.telemetry,
             lastTurnMs: turn.durationMs,
@@ -206,10 +219,10 @@ export function useDebate() {
         revealedWords: 0,
         currentRationale: null,
         paused: false,
-        judgeEmotion: "attentive",
+        judgeEmotion: "idle",
         emotions: {
-          alpha: turn.agent === "alpha" ? turn.emotion : "listening",
-          beta: turn.agent === "beta" ? turn.emotion : "listening",
+          alpha: turn.agent === "alpha" ? "speaking" : "idle",
+          beta: turn.agent === "beta" ? "speaking" : "idle",
         },
         logs: log(
           s,
@@ -234,7 +247,7 @@ export function useDebate() {
         status: "round_in_progress",
         round: 1,
         turnIndex: -1,
-        emotions: { alpha: "listening", beta: "listening" },
+        emotions: { alpha: "idle", beta: "idle" },
       }));
       setTimeout(() => nextTurn(), 60);
     },
@@ -286,7 +299,7 @@ export function useDebate() {
           scores,
           lean,
           judging: false,
-          judgeEmotion: "serious",
+          judgeEmotion: s.status === "complete" ? "verdict" : "idle",
           logs: log(s, "res", "judge · re-score complete"),
         };
       });
