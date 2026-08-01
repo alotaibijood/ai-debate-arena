@@ -2,18 +2,22 @@ import { cn } from "@/lib/utils";
 import type { AgentId, EmotionalState, JudgeEmotionalState } from "@/debate/types";
 
 /* ------------------------------------------------------------------ */
-/* Expression maps                                                      */
+/* Expression maps — few, bold, generously spaced features             */
 /* ------------------------------------------------------------------ */
 
 type Face = {
-  /** eye vertical radius (10 = wide open, 2 = narrowed) */
+  /** eye vertical radius (8 = wide open, 2 = narrowed) */
   eyeRy: number;
   eyeRx: number;
-  /** brow tilt in degrees, positive = angry/determined inward */
+  /** left brow tilt in degrees, positive = inward/angry */
   brow: number;
   browOpacity: number;
+  /** vertical brow offset */
+  browDy: number;
   /** mouth path */
   mouth: string;
+  /** filled mouth (open) */
+  mouthFill?: boolean;
   glow: number;
 };
 
@@ -23,78 +27,179 @@ const agentFaces: Record<EmotionalState, Face> = {
     eyeRx: 7,
     brow: 0,
     browOpacity: 0,
-    mouth: "M 42 74 Q 60 78 78 74",
-    glow: 0.35,
-  },
-  listening: {
-    eyeRy: 9,
-    eyeRx: 8,
-    brow: -6,
-    browOpacity: 0.5,
-    mouth: "M 44 74 Q 60 80 76 74",
-    glow: 0.5,
+    browDy: 0,
+    mouth: "M 48 80 Q 60 84 72 80",
+    glow: 0.3,
   },
   speaking: {
+    eyeRy: 7.5,
+    eyeRx: 7.5,
+    brow: -4,
+    browOpacity: 0.55,
+    browDy: 0,
+    mouth: "M 48 76 Q 60 92 72 76 Q 60 84 48 76",
+    mouthFill: true,
+    glow: 1,
+  },
+  happy: {
     eyeRy: 8,
     eyeRx: 8,
-    brow: -3,
-    browOpacity: 0.4,
-    mouth: "M 42 72 Q 60 88 78 72 Q 60 80 42 72",
-    glow: 1,
+    brow: -8,
+    browOpacity: 0.7,
+    browDy: -3,
+    mouth: "M 46 76 Q 60 92 74 76",
+    glow: 0.9,
   },
-  pointed: {
-    eyeRy: 4.5,
-    eyeRx: 8.5,
-    brow: 16,
+  frustrated: {
+    eyeRy: 4,
+    eyeRx: 8,
+    brow: 18,
     browOpacity: 1,
-    mouth: "M 44 76 Q 60 68 76 76",
-    glow: 1,
+    browDy: 2,
+    mouth: "M 48 84 Q 60 74 72 84",
+    glow: 0.8,
   },
-  conceding: {
-    eyeRy: 5,
-    eyeRx: 6,
+  smug: {
+    eyeRy: 3.5,
+    eyeRx: 8,
     brow: -14,
-    browOpacity: 0.8,
-    mouth: "M 44 78 Q 60 70 76 78",
-    glow: 0.4,
+    browOpacity: 0.9,
+    browDy: -2,
+    mouth: "M 46 82 Q 58 82 74 74",
+    glow: 0.85,
+  },
+  dejected: {
+    eyeRy: 5.5,
+    eyeRx: 6,
+    brow: -18,
+    browOpacity: 0.85,
+    browDy: 3,
+    mouth: "M 48 86 Q 60 76 72 86",
+    glow: 0.25,
   },
 };
 
 const judgeFaces: Record<JudgeEmotionalState, Face> = {
-  idle: { eyeRy: 6, eyeRx: 6, brow: 0, browOpacity: 0, mouth: "M 46 76 L 74 76", glow: 0.3 },
-  attentive: {
-    eyeRy: 9,
-    eyeRx: 8,
-    brow: -8,
-    browOpacity: 0.6,
-    mouth: "M 46 76 L 74 76",
-    glow: 0.55,
+  idle: {
+    eyeRy: 6.5,
+    eyeRx: 6.5,
+    brow: 0,
+    browOpacity: 0,
+    browDy: 0,
+    mouth: "M 50 84 L 70 84",
+    glow: 0.3,
   },
   deliberating: {
     eyeRy: 3,
-    eyeRx: 8,
-    brow: 10,
-    browOpacity: 0.9,
-    mouth: "M 48 78 Q 60 72 72 78",
+    eyeRx: 7.5,
+    brow: 12,
+    browOpacity: 1,
+    browDy: 1,
+    mouth: "M 52 86 Q 62 80 70 86",
     glow: 1,
   },
-  serious: {
-    eyeRy: 5,
-    eyeRx: 8,
-    brow: 13,
-    browOpacity: 1,
-    mouth: "M 46 78 L 74 78",
+  verdict: {
+    eyeRy: 6,
+    eyeRx: 7.5,
+    brow: -5,
+    browOpacity: 0.6,
+    browDy: -2,
+    mouth: "M 50 82 Q 60 90 70 82",
     glow: 0.8,
   },
-  pleased: {
-    eyeRy: 7,
-    eyeRx: 8,
-    brow: -4,
-    browOpacity: 0.5,
-    mouth: "M 44 72 Q 60 86 76 72",
-    glow: 1,
-  },
 };
+
+function Features({
+  f,
+  eyeCx,
+  eyeCy,
+  browY,
+  strokeWidth,
+  blinkDur,
+}: {
+  f: Face;
+  eyeCx: [number, number];
+  eyeCy: number;
+  browY: number;
+  strokeWidth: number;
+  blinkDur: string;
+}) {
+  const [lx, rx] = eyeCx;
+  const halfBrow = 8;
+  return (
+    <>
+      {/* brows */}
+      <g
+        opacity={f.browOpacity}
+        style={{
+          transition: "opacity 400ms, transform 400ms",
+          transform: `translateY(${f.browDy}px)`,
+        }}
+      >
+        <line
+          x1={lx - halfBrow}
+          y1={browY}
+          x2={lx + halfBrow}
+          y2={browY}
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          style={{
+            transition: "transform 400ms",
+            transform: `rotate(${f.brow}deg)`,
+            transformOrigin: `${lx}px ${browY}px`,
+          }}
+        />
+        <line
+          x1={rx - halfBrow}
+          y1={browY}
+          x2={rx + halfBrow}
+          y2={browY}
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          style={{
+            transition: "transform 400ms",
+            transform: `rotate(${-f.brow}deg)`,
+            transformOrigin: `${rx}px ${browY}px`,
+          }}
+        />
+      </g>
+
+      {/* eyes */}
+      {[lx, rx].map((cx) => (
+        <ellipse
+          key={cx}
+          cx={cx}
+          cy={eyeCy}
+          rx={f.eyeRx}
+          ry={f.eyeRy}
+          fill="currentColor"
+          style={{ transition: "all 400ms" }}
+        >
+          <animate
+            attributeName="ry"
+            values={`${f.eyeRy};${f.eyeRy};0.8;${f.eyeRy}`}
+            keyTimes="0;0.94;0.97;1"
+            dur={blinkDur}
+            repeatCount="indefinite"
+          />
+        </ellipse>
+      ))}
+
+      {/* mouth */}
+      <path
+        d={f.mouth}
+        fill={f.mouthFill ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={strokeWidth + 0.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ transition: "d 400ms" }}
+      />
+    </>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Agent robot                                                          */
@@ -113,7 +218,6 @@ export function AgentAvatar({
 }) {
   const f = agentFaces[emotion];
   const accent = agent === "alpha" ? "var(--agent-a)" : "var(--agent-b)";
-  const lean = agent === "alpha" ? 1 : -1;
 
   return (
     <svg
@@ -126,122 +230,65 @@ export function AgentAvatar({
       {/* ambient halo */}
       <ellipse
         cx="60"
-        cy="72"
+        cy="74"
         rx="52"
-        ry="56"
+        ry="58"
         fill="currentColor"
-        opacity={active ? 0.14 : 0.06}
+        opacity={active ? 0.14 : 0.05}
         style={{ transition: "opacity 600ms" }}
       />
 
       {/* torso */}
       <path
-        d="M 26 150 L 30 116 Q 32 104 44 102 L 76 102 Q 88 104 90 116 L 94 150 Z"
+        d="M 28 150 L 32 122 Q 34 112 46 110 L 74 110 Q 86 112 88 122 L 92 150 Z"
         fill="var(--surface)"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
-      {/* chest accent panel */}
-      <rect x="50" y="112" width="20" height="14" rx="4" fill="currentColor" opacity="0.85" />
-      <rect x="50" y="112" width="20" height="14" rx="4" fill="currentColor" opacity={f.glow * 0.6}>
+      <rect x="51" y="120" width="18" height="12" rx="4" fill="currentColor" opacity="0.8">
         <animate
           attributeName="opacity"
-          values={`${f.glow * 0.3};${f.glow};${f.glow * 0.3}`}
-          dur="2.2s"
+          values={`${0.25 + f.glow * 0.2};${0.5 + f.glow * 0.5};${0.25 + f.glow * 0.2}`}
+          dur="2.4s"
           repeatCount="indefinite"
         />
       </rect>
-      {/* shoulder joints */}
-      <circle cx="30" cy="112" r="7" fill="currentColor" opacity="0.5" />
-      <circle cx="90" cy="112" r="7" fill="currentColor" opacity="0.5" />
 
       {/* neck */}
-      <rect x="54" y="94" width="12" height="12" rx="3" fill="currentColor" opacity="0.45" />
+      <rect x="55" y="102" width="10" height="10" rx="3" fill="currentColor" opacity="0.45" />
 
       {/* head */}
-      <g style={{ transition: "transform 600ms", transform: `rotate(${lean * (f.brow > 8 ? 2 : 0)}deg)`, transformOrigin: "60px 60px" }}>
-        {/* antenna */}
-        <line x1="60" y1="20" x2="60" y2="10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="60" cy="7" r="4.5" fill="currentColor">
-          <animate
-            attributeName="opacity"
-            values={`${0.35 + f.glow * 0.3};1;${0.35 + f.glow * 0.3}`}
-            dur="1.8s"
-            repeatCount="indefinite"
-          />
-        </circle>
+      <g>
+        <line
+          x1="60"
+          y1="18"
+          x2="60"
+          y2="9"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <circle cx="60" cy="6" r="4" fill="currentColor" opacity={0.4 + f.glow * 0.6} />
 
         <rect
           x="20"
-          y="20"
+          y="18"
           width="80"
-          height="76"
-          rx="26"
+          height="86"
+          rx="28"
           fill="var(--surface)"
           stroke="currentColor"
           strokeWidth="3"
         />
-        {/* ear pods */}
-        <rect x="12" y="48" width="9" height="22" rx="4.5" fill="currentColor" opacity="0.75" />
-        <rect x="99" y="48" width="9" height="22" rx="4.5" fill="currentColor" opacity="0.75" />
 
-        {/* face screen */}
-        <rect x="29" y="31" width="62" height="54" rx="20" fill="currentColor" opacity="0.12" />
-
-        {/* brows */}
-        <g opacity={f.browOpacity} style={{ transition: "opacity 400ms" }}>
-          <line
-            x1="34"
-            y1="44"
-            x2="50"
-            y2="44"
-            stroke="currentColor"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            style={{ transition: "transform 400ms", transform: `rotate(${f.brow}deg)`, transformOrigin: "42px 44px" }}
-          />
-          <line
-            x1="70"
-            y1="44"
-            x2="86"
-            y2="44"
-            stroke="currentColor"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            style={{ transition: "transform 400ms", transform: `rotate(${-f.brow}deg)`, transformOrigin: "78px 44px" }}
-          />
-        </g>
-
-        {/* eyes */}
-        {[42, 78].map((cx) => (
-          <ellipse
-            key={cx}
-            cx={cx}
-            cy="58"
-            rx={f.eyeRx}
-            ry={f.eyeRy}
-            fill="currentColor"
-            style={{ transition: "all 400ms" }}
-          >
-            <animate
-              attributeName="ry"
-              values={`${f.eyeRy};${f.eyeRy};0.8;${f.eyeRy}`}
-              keyTimes="0;0.93;0.96;1"
-              dur="5.2s"
-              repeatCount="indefinite"
-            />
-          </ellipse>
-        ))}
-
-        {/* mouth */}
-        <path
-          d={f.mouth}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinecap="round"
-          style={{ transition: "d 400ms" }}
+        <Features
+          f={f}
+          eyeCx={[43, 77]}
+          eyeCy={58}
+          browY={40}
+          strokeWidth={4}
+          blinkDur="5.4s"
         />
       </g>
     </svg>
@@ -249,7 +296,7 @@ export function AgentAvatar({
 }
 
 /* ------------------------------------------------------------------ */
-/* Judge robot — different silhouette, visible brain core               */
+/* Judge — different silhouette: round head, wide capped plinth body    */
 /* ------------------------------------------------------------------ */
 
 export function JudgeAvatar({
@@ -270,107 +317,46 @@ export function JudgeAvatar({
       className={cn("h-full w-full overflow-visible", className)}
       style={{ color: "var(--judge)" }}
     >
-      <ellipse cx="60" cy="76" rx="50" ry="58" fill="currentColor" opacity={active ? 0.16 : 0.06} />
+      <ellipse cx="60" cy="78" rx="52" ry="58" fill="currentColor" opacity={active ? 0.16 : 0.05} />
 
-      {/* wide, plinth-like base — distinct from the agents' shouldered torso */}
+      {/* wide plinth base — no shoulders, clearly not a debater */}
       <path
-        d="M 18 150 L 26 118 Q 30 108 44 108 L 76 108 Q 90 108 94 118 L 102 150 Z"
+        d="M 16 150 L 30 118 L 90 118 L 104 150 Z"
         fill="var(--surface)"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
-      <line x1="30" y1="132" x2="90" y2="132" stroke="currentColor" strokeWidth="2" opacity="0.4" />
+      <line x1="34" y1="136" x2="86" y2="136" stroke="currentColor" strokeWidth="2" opacity="0.35" />
 
-      {/* chest core */}
-      <circle cx="60" cy="120" r="9" fill="currentColor" opacity="0.25" />
-      <circle cx="60" cy="120" r="5" fill="currentColor" className={active ? "brain-glow" : ""} />
-
-      {/* collar */}
-      <path d="M 44 108 L 60 100 L 76 108 Z" fill="currentColor" opacity="0.5" />
-
-      {/* hexagonal head */}
-      <path
-        d="M 60 12 L 98 34 L 98 78 L 60 100 L 22 78 L 22 34 Z"
+      {/* round head */}
+      <circle
+        cx="60"
+        cy="72"
+        r="42"
         fill="var(--surface)"
         stroke="currentColor"
         strokeWidth="3"
+      />
+
+      {/* flat judicial cap — distinct silhouette cue */}
+      <path
+        d="M 60 16 L 104 32 L 60 48 L 16 32 Z"
+        fill="currentColor"
+        opacity="0.9"
         strokeLinejoin="round"
       />
-
-      {/* glowing brain dome inside the upper head */}
-      <path
-        d="M 60 18 L 90 36 L 90 48 L 30 48 L 30 36 Z"
-        fill="currentColor"
-        opacity="0.14"
-      />
-      <g className={active ? "brain-glow" : ""} opacity={f.glow}>
-        <path
-          d="M 48 42 Q 46 30 56 29 Q 60 24 64 29 Q 74 30 72 42"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <line x1="60" y1="27" x2="60" y2="42" stroke="currentColor" strokeWidth="2" opacity="0.7" />
-        <circle cx="52" cy="35" r="2" fill="currentColor" />
-        <circle cx="68" cy="35" r="2" fill="currentColor" />
-      </g>
-
-      {/* face screen */}
-      <rect x="32" y="52" width="56" height="34" rx="12" fill="currentColor" opacity="0.12" />
-
-      <g opacity={f.browOpacity} style={{ transition: "opacity 400ms" }}>
-        <line
-          x1="40"
-          y1="61"
-          x2="53"
-          y2="61"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{ transition: "transform 400ms", transform: `rotate(${f.brow}deg)`, transformOrigin: "46px 61px" }}
-        />
-        <line
-          x1="67"
-          y1="61"
-          x2="80"
-          y2="61"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{ transition: "transform 400ms", transform: `rotate(${-f.brow}deg)`, transformOrigin: "74px 61px" }}
-        />
-      </g>
-
-      {[46, 74].map((cx) => (
-        <ellipse
-          key={cx}
-          cx={cx}
-          cy="70"
-          rx={f.eyeRx}
-          ry={f.eyeRy}
-          fill="currentColor"
-          style={{ transition: "all 400ms" }}
-        >
-          <animate
-            attributeName="ry"
-            values={`${f.eyeRy};${f.eyeRy};0.8;${f.eyeRy}`}
-            keyTimes="0;0.94;0.97;1"
-            dur="6s"
-            repeatCount="indefinite"
-          />
-        </ellipse>
-      ))}
-
-      <path
-        d={f.mouth}
-        fill="none"
+      <line
+        x1="60"
+        y1="40"
+        x2="60"
+        y2="30"
         stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        style={{ transition: "d 400ms" }}
+        strokeWidth="2.5"
+        opacity="0.5"
       />
+
+      <Features f={f} eyeCx={[45, 75]} eyeCy={68} browY={52} strokeWidth={3.5} blinkDur="6.2s" />
     </svg>
   );
 }
