@@ -43,6 +43,7 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const { state } = ctrl;
   const active = state.activeAgent === id;
   const cfg = state.agents[id];
+  const hasBubble = active && state.currentTurn !== null;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
       <div className="h-[clamp(5rem,21vh,15rem)] w-[clamp(4.5rem,17vh,12rem)] shrink-0">
@@ -56,8 +57,13 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
       >
         {cfg.name}
       </span>
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center landscape:items-start">
-        {active && state.currentTurn ? (
+      <div
+        className={
+          "flex w-full items-center justify-center landscape:items-start " +
+          (hasBubble ? "min-h-0 flex-1" : "landscape:min-h-0 landscape:flex-1")
+        }
+      >
+        {hasBubble && state.currentTurn ? (
           <SpeechBubble turn={state.currentTurn} revealedWords={state.revealedWords} side={id} />
         ) : null}
       </div>
@@ -96,7 +102,7 @@ function Arena() {
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch">
+      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />
