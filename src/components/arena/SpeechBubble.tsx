@@ -20,11 +20,11 @@ export function SpeechBubble({
   return (
     <div
       className={cn(
-        "rise-in relative w-full max-w-xl rounded-2xl border-2 bg-surface/80 p-4 backdrop-blur sm:p-5",
+        "rise-in relative flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border-2 bg-surface/85 p-[clamp(0.6rem,1.6vh,1.25rem)] shadow-sm backdrop-blur",
         t.border,
       )}
     >
-      <p className="text-lg leading-snug font-medium sm:text-xl lg:text-2xl">
+      <p className="min-h-0 overflow-hidden text-[clamp(0.8rem,2.1vh,1.5rem)] leading-snug font-medium">
         {words.map((w, i) => (
           <span
             key={i}
@@ -39,7 +39,7 @@ export function SpeechBubble({
       </p>
 
       {turn.reasoning ? (
-        <div className="mt-3 border-t border-border pt-2">
+        <div className="mt-2 shrink-0 border-t border-border pt-1.5">
           <button
             onClick={() => setOpen((v) => !v)}
             className={cn(

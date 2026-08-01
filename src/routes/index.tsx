@@ -37,22 +37,26 @@ export const Route = createFileRoute("/")({
   component: Arena,
 });
 
+type DebateControllerProp = ReturnType<typeof useDebate>;
+
 function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const { state } = ctrl;
   const active = state.activeAgent === id;
   const cfg = state.agents[id];
   return (
-    <div className="flex flex-1 flex-col items-center justify-start gap-4">
-      <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
+      <div className="h-[clamp(4.5rem,17vh,13rem)] w-[clamp(4rem,14vh,11rem)] shrink-0">
+        <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
+      </div>
       <span
         className={
-          "text-sm font-semibold tracking-[0.2em] uppercase " +
+          "shrink-0 text-[clamp(0.6rem,1.4vh,0.9rem)] font-semibold tracking-[0.2em] uppercase " +
           (id === "alpha" ? "text-agent-a" : "text-agent-b")
         }
       >
         {cfg.name}
       </span>
-      <div className="flex min-h-[9rem] w-full justify-center">
+      <div className="flex min-h-0 w-full flex-1 items-start justify-center">
         {active && state.currentTurn ? (
           <SpeechBubble turn={state.currentTurn} revealedWords={state.revealedWords} side={id} />
         ) : null}
@@ -60,8 +64,6 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
     </div>
   );
 }
-
-type DebateControllerProp = ReturnType<typeof useDebate>;
 
 function Arena() {
   const ctrl = useDebate();
@@ -73,48 +75,50 @@ function Arena() {
     state.winner === "draw" ? "Draw" : state.winner ? state.agents[state.winner].name : null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div className="flex items-center justify-between px-4 pt-3">
-        <Button variant="ghost" size="sm" className="gap-2" onClick={() => setConfigOpen(true)}>
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+      <div className="flex items-center justify-between gap-2 px-3 pt-[clamp(0.25rem,1vh,0.75rem)]">
+        <Button variant="ghost" size="sm" className="shrink-0 gap-2" onClick={() => setConfigOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
           <span className="hidden sm:inline">Configure</span>
         </Button>
         <TopicBanner topic={state.topic} />
-        <Button variant="ghost" size="sm" className="gap-2" onClick={() => setDevOpen(true)}>
+        <Button variant="ghost" size="sm" className="shrink-0 gap-2" onClick={() => setDevOpen(true)}>
           <TerminalSquare className="h-4 w-4" />
           <span className="hidden sm:inline">Dev</span>
         </Button>
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="px-3 pt-[clamp(0.2rem,0.8vh,0.6rem)]">
         <HeaderRow state={state} />
       </div>
 
-      <div className="px-4 pt-4">
+      <div className="px-[clamp(0.75rem,4vw,3rem)] pt-[clamp(0.25rem,1vh,0.9rem)]">
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex flex-1 flex-col items-stretch justify-center gap-6 px-4 py-6 lg:flex-row lg:items-center lg:gap-10 lg:px-10">
+      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.35rem,1.2vh,1.25rem)] landscape:flex-row landscape:items-stretch">
         <AgentStage id="alpha" ctrl={ctrl} />
-        <div className="hidden w-px bg-border lg:block" />
+        <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />
       </main>
 
       {state.status === "complete" && winnerName ? (
-        <div className="rise-in mx-4 mb-4 rounded-2xl border border-judge bg-judge-soft p-5 text-center winner-sheen">
-          <Trophy className="mx-auto mb-2 h-7 w-7 text-judge" />
-          <p className="text-xs tracking-[0.3em] text-muted-foreground uppercase">Verdict</p>
-          <p className="text-2xl font-bold text-judge sm:text-3xl">{winnerName} wins</p>
+        <div className="rise-in winner-sheen mx-3 mb-[clamp(0.2rem,0.8vh,0.6rem)] rounded-2xl border border-judge bg-judge-soft px-4 py-[clamp(0.35rem,1.2vh,1rem)] text-center">
+          <Trophy className="mx-auto mb-1 h-[clamp(1rem,2.4vh,1.6rem)] w-[clamp(1rem,2.4vh,1.6rem)] text-judge" />
+          <p className="text-[clamp(0.5rem,1vh,0.7rem)] tracking-[0.3em] text-muted-foreground uppercase">
+            Verdict
+          </p>
+          <p className="text-[clamp(1rem,3vh,2rem)] font-bold text-judge">{winnerName} wins</p>
         </div>
       ) : null}
 
       {state.status === "intake" || state.status === "complete" ? (
-        <div className="px-4 pb-3">
+        <div className="px-3 pb-[clamp(0.15rem,0.6vh,0.5rem)]">
           <IntakeBar onStart={ctrl.start} />
         </div>
       ) : null}
 
-      <div className="px-4 pb-2">
+      <div className="px-3 pb-[clamp(0.15rem,0.5vh,0.4rem)]">
         <ControlBar ctrl={ctrl} />
       </div>
 

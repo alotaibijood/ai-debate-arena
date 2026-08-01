@@ -177,6 +177,7 @@ export function initialState(): DebateState {
     revealedWords: 0,
     paused: false,
     emotions: { alpha: "idle", beta: "idle" },
+    judgeEmotion: "idle",
     scores: [],
     lean: 0,
     currentRationale: null,

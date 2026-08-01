@@ -14,7 +14,7 @@ export function IntakeBar({ onStart }: { onStart: (topic: string) => void }) {
   };
 
   return (
-    <div className="rise-in mx-auto w-full max-w-4xl rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <div className="rise-in mx-auto w-full max-w-4xl rounded-2xl border border-border bg-surface p-[clamp(0.5rem,1.4vh,1.15rem)]">
       <form
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
@@ -26,27 +26,32 @@ export function IntakeBar({ onStart }: { onStart: (topic: string) => void }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Enter a debate resolution…"
-          className="h-12 flex-1 bg-background text-base"
+          className="h-[clamp(2.25rem,5vh,3rem)] flex-1 bg-background text-base"
         />
-        <Button type="submit" size="lg" className="h-12 gap-2" disabled={!value.trim()}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-[clamp(2.25rem,5vh,3rem)] gap-2"
+          disabled={!value.trim()}
+        >
           <Play className="h-4 w-4" />
           Start debate
         </Button>
       </form>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         {SUGGESTED_TOPICS.slice(0, 3).map((t) => (
           <button
             key={t}
             onClick={() => setValue(t)}
-            className="max-w-full truncate rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-judge hover:text-foreground"
+            className="max-w-full truncate rounded-full border border-border bg-background px-3 py-1 text-[clamp(0.6rem,1.2vh,0.78rem)] text-muted-foreground transition-colors hover:border-judge hover:text-foreground"
           >
             {t}
           </button>
         ))}
         <button
           onClick={pickRandom}
-          className="flex items-center gap-1.5 rounded-full border border-judge bg-judge-soft px-3 py-1.5 text-xs font-semibold text-judge"
+          className="flex items-center gap-1.5 rounded-full border border-judge bg-judge-soft px-3 py-1 text-[clamp(0.6rem,1.2vh,0.78rem)] font-semibold text-judge"
         >
           <Shuffle className="h-3.5 w-3.5" />
           Surprise me
