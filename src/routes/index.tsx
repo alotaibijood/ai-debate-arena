@@ -51,7 +51,7 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
       </div>
       <span
         className={
-          "shrink-0 text-[clamp(0.6rem,1.4vh,0.9rem)] font-semibold tracking-[0.2em] uppercase " +
+          "shrink-0 text-[clamp(0.95rem,2.6vh,1.75rem)] leading-none font-bold tracking-[0.18em] uppercase " +
           (id === "alpha" ? "text-agent-a" : "text-agent-b")
         }
       >

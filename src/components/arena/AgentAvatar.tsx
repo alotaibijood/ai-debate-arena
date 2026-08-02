@@ -14,6 +14,14 @@ type Face = {
   browOpacity: number;
   /** vertical brow offset */
   browDy: number;
+  /** right brow tilt override (asymmetric expressions) */
+  browRight?: number;
+  /** right brow vertical offset override */
+  browRightDy?: number;
+  /** eye horizontal gaze shift */
+  gazeDx?: number;
+  /** whole-head tilt in degrees */
+  tilt?: number;
   /** mouth path */
   mouth: string;
   /** filled mouth (open) */
@@ -51,13 +59,14 @@ const agentFaces: Record<EmotionalState, Face> = {
     glow: 0.9,
   },
   frustrated: {
-    eyeRy: 4,
-    eyeRx: 8,
-    brow: 18,
-    browOpacity: 1,
-    browDy: 2,
-    mouth: "M 48 84 Q 60 74 72 84",
-    glow: 0.8,
+    // understated: sharpened focus, not cartoon anger
+    eyeRy: 5,
+    eyeRx: 7.5,
+    brow: 5,
+    browOpacity: 0.7,
+    browDy: 1,
+    mouth: "M 50 82 L 70 82",
+    glow: 0.7,
   },
   smug: {
     eyeRy: 3.5,
@@ -90,12 +99,17 @@ const judgeFaces: Record<JudgeEmotionalState, Face> = {
     glow: 0.3,
   },
   deliberating: {
-    eyeRy: 3,
-    eyeRx: 7.5,
-    brow: 12,
-    browOpacity: 1,
-    browDy: 1,
-    mouth: "M 52 86 Q 62 80 70 86",
+    // calm concentration: one raised brow, softly narrowed averted gaze, head tilt
+    eyeRy: 4.5,
+    eyeRx: 7,
+    brow: -10,
+    browRight: 0,
+    browDy: -4,
+    browRightDy: 1,
+    browOpacity: 0.8,
+    gazeDx: 4,
+    tilt: -5,
+    mouth: "M 52 84 Q 61 82 69 84",
     glow: 1,
   },
   verdict: {
@@ -126,16 +140,13 @@ function Features({
 }) {
   const [lx, rx] = eyeCx;
   const halfBrow = 8;
+  const gaze = f.gazeDx ?? 0;
+  const rightTilt = f.browRight ?? -f.brow;
+  const rightDy = f.browRightDy ?? f.browDy;
   return (
     <>
       {/* brows */}
-      <g
-        opacity={f.browOpacity}
-        style={{
-          transition: "opacity 400ms, transform 400ms",
-          transform: `translateY(${f.browDy}px)`,
-        }}
-      >
+      <g opacity={f.browOpacity} style={{ transition: "opacity 400ms" }}>
         <line
           x1={lx - halfBrow}
           y1={browY}
@@ -146,7 +157,7 @@ function Features({
           strokeLinecap="round"
           style={{
             transition: "transform 400ms",
-            transform: `rotate(${f.brow}deg)`,
+            transform: `translateY(${f.browDy}px) rotate(${f.brow}deg)`,
             transformOrigin: `${lx}px ${browY}px`,
           }}
         />
@@ -160,7 +171,7 @@ function Features({
           strokeLinecap="round"
           style={{
             transition: "transform 400ms",
-            transform: `rotate(${-f.brow}deg)`,
+            transform: `translateY(${rightDy}px) rotate(${rightTilt}deg)`,
             transformOrigin: `${rx}px ${browY}px`,
           }}
         />
@@ -170,7 +181,7 @@ function Features({
       {[lx, rx].map((cx) => (
         <ellipse
           key={cx}
-          cx={cx}
+          cx={cx + gaze}
           cy={eyeCy}
           rx={f.eyeRx}
           ry={f.eyeRy}
@@ -319,7 +330,7 @@ export function JudgeAvatar({
     >
       <ellipse cx="60" cy="78" rx="52" ry="58" fill="currentColor" opacity={active ? 0.16 : 0.05} />
 
-      {/* wide plinth base — no shoulders, clearly not a debater */}
+      {/* wide angular plinth base — no shoulders, clearly not a debater */}
       <path
         d="M 16 150 L 30 118 L 90 118 L 104 150 Z"
         fill="var(--surface)"
@@ -329,34 +340,34 @@ export function JudgeAvatar({
       />
       <line x1="34" y1="136" x2="86" y2="136" stroke="currentColor" strokeWidth="2" opacity="0.35" />
 
-      {/* round head */}
-      <circle
-        cx="60"
-        cy="72"
-        r="42"
-        fill="var(--surface)"
-        stroke="currentColor"
-        strokeWidth="3"
-      />
+      {/* neck column */}
+      <rect x="54" y="106" width="12" height="14" rx="2" fill="currentColor" opacity="0.45" />
 
-      {/* flat judicial cap — distinct silhouette cue */}
-      <path
-        d="M 60 16 L 104 32 L 60 48 L 16 32 Z"
-        fill="currentColor"
-        opacity="0.9"
-        strokeLinejoin="round"
-      />
-      <line
-        x1="60"
-        y1="40"
-        x2="60"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        opacity="0.5"
-      />
-
-      <Features f={f} eyeCx={[45, 75]} eyeCy={68} browY={52} strokeWidth={3.5} blinkDur="6.2s" />
+      {/* hexagonal head — rigid geometry signals the impartial third entity */}
+      <g
+        style={{
+          transition: "transform 500ms",
+          transform: `rotate(${f.tilt ?? 0}deg)`,
+          transformOrigin: "60px 100px",
+        }}
+      >
+        <path
+          d="M 60 20 L 102 45 L 102 93 L 60 118 L 18 93 L 18 45 Z"
+          fill="var(--surface)"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M 60 28 L 95 49 L 95 89 L 60 110 L 25 89 L 25 49 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          opacity="0.25"
+          strokeLinejoin="round"
+        />
+        <Features f={f} eyeCx={[45, 75]} eyeCy={70} browY={54} strokeWidth={3.5} blinkDur="6.2s" />
+      </g>
     </svg>
   );
 }
