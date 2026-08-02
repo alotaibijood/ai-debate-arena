@@ -14,6 +14,14 @@ type Face = {
   browOpacity: number;
   /** vertical brow offset */
   browDy: number;
+  /** right brow tilt override (asymmetric expressions) */
+  browRight?: number;
+  /** right brow vertical offset override */
+  browRightDy?: number;
+  /** eye horizontal gaze shift */
+  gazeDx?: number;
+  /** whole-head tilt in degrees */
+  tilt?: number;
   /** mouth path */
   mouth: string;
   /** filled mouth (open) */
@@ -51,13 +59,14 @@ const agentFaces: Record<EmotionalState, Face> = {
     glow: 0.9,
   },
   frustrated: {
-    eyeRy: 4,
-    eyeRx: 8,
-    brow: 18,
-    browOpacity: 1,
-    browDy: 2,
-    mouth: "M 48 84 Q 60 74 72 84",
-    glow: 0.8,
+    // understated: sharpened focus, not cartoon anger
+    eyeRy: 5,
+    eyeRx: 7.5,
+    brow: 5,
+    browOpacity: 0.7,
+    browDy: 1,
+    mouth: "M 50 82 L 70 82",
+    glow: 0.7,
   },
   smug: {
     eyeRy: 3.5,
@@ -90,12 +99,17 @@ const judgeFaces: Record<JudgeEmotionalState, Face> = {
     glow: 0.3,
   },
   deliberating: {
-    eyeRy: 3,
-    eyeRx: 7.5,
-    brow: 12,
-    browOpacity: 1,
-    browDy: 1,
-    mouth: "M 52 86 Q 62 80 70 86",
+    // calm concentration: one raised brow, softly narrowed averted gaze, head tilt
+    eyeRy: 4.5,
+    eyeRx: 7,
+    brow: -10,
+    browRight: 0,
+    browDy: -4,
+    browRightDy: 1,
+    browOpacity: 0.8,
+    gazeDx: 4,
+    tilt: -5,
+    mouth: "M 52 84 Q 61 82 69 84",
     glow: 1,
   },
   verdict: {
@@ -126,16 +140,13 @@ function Features({
 }) {
   const [lx, rx] = eyeCx;
   const halfBrow = 8;
+  const gaze = f.gazeDx ?? 0;
+  const rightTilt = f.browRight ?? -f.brow;
+  const rightDy = f.browRightDy ?? f.browDy;
   return (
     <>
       {/* brows */}
-      <g
-        opacity={f.browOpacity}
-        style={{
-          transition: "opacity 400ms, transform 400ms",
-          transform: `translateY(${f.browDy}px)`,
-        }}
-      >
+      <g opacity={f.browOpacity} style={{ transition: "opacity 400ms" }}>
         <line
           x1={lx - halfBrow}
           y1={browY}
@@ -146,7 +157,7 @@ function Features({
           strokeLinecap="round"
           style={{
             transition: "transform 400ms",
-            transform: `rotate(${f.brow}deg)`,
+            transform: `translateY(${f.browDy}px) rotate(${f.brow}deg)`,
             transformOrigin: `${lx}px ${browY}px`,
           }}
         />
@@ -160,7 +171,7 @@ function Features({
           strokeLinecap="round"
           style={{
             transition: "transform 400ms",
-            transform: `rotate(${-f.brow}deg)`,
+            transform: `translateY(${rightDy}px) rotate(${rightTilt}deg)`,
             transformOrigin: `${rx}px ${browY}px`,
           }}
         />
@@ -170,7 +181,7 @@ function Features({
       {[lx, rx].map((cx) => (
         <ellipse
           key={cx}
-          cx={cx}
+          cx={cx + gaze}
           cy={eyeCy}
           rx={f.eyeRx}
           ry={f.eyeRy}
