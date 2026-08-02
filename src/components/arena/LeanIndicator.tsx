@@ -72,9 +72,9 @@ export function LeanIndicator({ state }: { state: DebateState }) {
         </div>
       </div>
 
-      <div className="mt-[0.2rem] h-[clamp(1rem,2.2vh,1.4rem)] text-center">
+      <div className="mt-[0.25rem] h-[clamp(1.6rem,4vh,2.8rem)] text-center">
         {state.currentRationale ? (
-          <span className="rise-in text-[clamp(0.65rem,1.5vh,0.95rem)] font-semibold tracking-wide text-judge uppercase">
+          <span className="rise-in text-[clamp(1.1rem,3.4vh,2.2rem)] leading-none font-bold tracking-wide text-judge uppercase">
             “{state.currentRationale}”
           </span>
         ) : null}
