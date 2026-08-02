@@ -330,7 +330,7 @@ export function JudgeAvatar({
     >
       <ellipse cx="60" cy="78" rx="52" ry="58" fill="currentColor" opacity={active ? 0.16 : 0.05} />
 
-      {/* wide plinth base — no shoulders, clearly not a debater */}
+      {/* wide angular plinth base — no shoulders, clearly not a debater */}
       <path
         d="M 16 150 L 30 118 L 90 118 L 104 150 Z"
         fill="var(--surface)"
@@ -340,34 +340,34 @@ export function JudgeAvatar({
       />
       <line x1="34" y1="136" x2="86" y2="136" stroke="currentColor" strokeWidth="2" opacity="0.35" />
 
-      {/* round head */}
-      <circle
-        cx="60"
-        cy="72"
-        r="42"
-        fill="var(--surface)"
-        stroke="currentColor"
-        strokeWidth="3"
-      />
+      {/* neck column */}
+      <rect x="54" y="106" width="12" height="14" rx="2" fill="currentColor" opacity="0.45" />
 
-      {/* flat judicial cap — distinct silhouette cue */}
-      <path
-        d="M 60 16 L 104 32 L 60 48 L 16 32 Z"
-        fill="currentColor"
-        opacity="0.9"
-        strokeLinejoin="round"
-      />
-      <line
-        x1="60"
-        y1="40"
-        x2="60"
-        y2="30"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        opacity="0.5"
-      />
-
-      <Features f={f} eyeCx={[45, 75]} eyeCy={68} browY={52} strokeWidth={3.5} blinkDur="6.2s" />
+      {/* hexagonal head — rigid geometry signals the impartial third entity */}
+      <g
+        style={{
+          transition: "transform 500ms",
+          transform: `rotate(${f.tilt ?? 0}deg)`,
+          transformOrigin: "60px 100px",
+        }}
+      >
+        <path
+          d="M 60 20 L 102 45 L 102 93 L 60 118 L 18 93 L 18 45 Z"
+          fill="var(--surface)"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M 60 28 L 95 49 L 95 89 L 60 110 L 25 89 L 25 49 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          opacity="0.25"
+          strokeLinejoin="round"
+        />
+        <Features f={f} eyeCx={[45, 75]} eyeCy={70} browY={54} strokeWidth={3.5} blinkDur="6.2s" />
+      </g>
     </svg>
   );
 }
