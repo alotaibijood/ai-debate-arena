@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -14,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TONE_PRESETS } from "@/debate/mockData";
-import { CRITERIA, type AgentId, type ExecutionMode } from "@/debate/types";
+import { CRITERIA, type AgentId, type ExecutionMode, type Stance } from "@/debate/types";
 import type { DebateController } from "@/debate/useDebate";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -62,6 +63,7 @@ function SliderRow({
 
 function AgentTab({ id, ctrl }: { id: AgentId; ctrl: DebateController }) {
   const cfg = ctrl.state.agents[id];
+  const live = ctrl.state.agentLive[id];
   const thinkLabels = ["Brief", "Balanced", "Deep"];
   return (
     <div className="space-y-5 pb-10">
@@ -85,16 +87,33 @@ function AgentTab({ id, ctrl }: { id: AgentId; ctrl: DebateController }) {
             className="font-mono text-xs"
           />
           <Button variant="outline" size="icon" onClick={() => ctrl.testConnection(id)} title="Test connection">
-            {cfg.connection === "checking" ? (
+            {live.connection === "checking" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
           </Button>
         </div>
-        {cfg.testResult ? (
-          <p className="font-mono text-[0.7rem] text-muted-foreground">{cfg.testResult}</p>
+        {live.testResult ? (
+          <p className="font-mono text-[0.7rem] text-muted-foreground">{live.testResult}</p>
         ) : null}
+      </Row>
+      <Row label="Display name">
+        <Input value={cfg.name} onChange={(e) => ctrl.updateAgent(id, { name: e.target.value })} />
+      </Row>
+      <Row label="Stance on the resolution">
+        <Select
+          value={cfg.stance}
+          onValueChange={(v) => ctrl.updateAgent(id, { stance: v as Stance })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="for">For</SelectItem>
+            <SelectItem value="against">Against</SelectItem>
+          </SelectContent>
+        </Select>
       </Row>
       <SliderRow
         label="Temperature"
@@ -156,8 +175,15 @@ function AgentTab({ id, ctrl }: { id: AgentId; ctrl: DebateController }) {
 
 function JudgeTab({ ctrl }: { ctrl: DebateController }) {
   const j = ctrl.state.judge;
+  const live = ctrl.state.judgeLive;
   return (
     <div className="space-y-5 pb-10">
+      <div className="flex items-center justify-between rounded-lg border border-border p-3">
+        <Label className="text-xs tracking-widest text-muted-foreground uppercase">
+          Judge enabled
+        </Label>
+        <Switch checked={j.enabled} onCheckedChange={(v) => ctrl.updateJudge({ enabled: v })} />
+      </div>
       <Row label="Endpoint URL">
         <div className="flex gap-2">
           <Input
@@ -178,17 +204,26 @@ function JudgeTab({ ctrl }: { ctrl: DebateController }) {
             className="font-mono text-xs"
           />
           <Button variant="outline" size="icon" onClick={() => ctrl.testConnection("judge")}>
-            {j.connection === "checking" ? (
+            {live.connection === "checking" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
           </Button>
         </div>
-        {j.testResult ? (
-          <p className="font-mono text-[0.7rem] text-muted-foreground">{j.testResult}</p>
+        {live.testResult ? (
+          <p className="font-mono text-[0.7rem] text-muted-foreground">{live.testResult}</p>
         ) : null}
       </Row>
+
+      <SliderRow
+        label="Judge temperature"
+        value={j.temperature}
+        min={0}
+        max={1}
+        step={0.05}
+        onChange={(v) => ctrl.updateJudge({ temperature: v })}
+      />
 
       <div className="space-y-4 rounded-lg border border-border p-3">
         <p className="text-xs tracking-widest text-judge uppercase">Criteria weights (0 = drop)</p>

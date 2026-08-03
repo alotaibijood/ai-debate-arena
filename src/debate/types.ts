@@ -1,6 +1,8 @@
 export type AgentId = "alpha" | "beta";
 
-export type ConnectionState = "checking" | "online" | "offline";
+export type ConnectionState = "unknown" | "checking" | "online" | "offline";
+
+export type Stance = "for" | "against";
 
 export type EmotionalState =
   | "idle"
@@ -8,9 +10,10 @@ export type EmotionalState =
   | "happy"
   | "frustrated"
   | "smug"
-  | "dejected";
+  | "dejected"
+  | "draw";
 
-export type JudgeEmotionalState = "idle" | "deliberating" | "verdict";
+export type JudgeEmotionalState = "idle" | "deliberating" | "delivering-verdict";
 
 export type DebateStatus = "intake" | "round_in_progress" | "judging" | "complete";
 
@@ -19,27 +22,32 @@ export type ExecutionMode = "auto" | "live" | "simulation";
 export const CRITERIA = ["logic", "evidence", "rebuttal", "clarity", "persuasion"] as const;
 export type Criterion = (typeof CRITERIA)[number];
 
+/** Persisted, user-edited settings only. Never contains live/derived state. */
 export interface AgentConfig {
   name: string;
   endpoint: string;
   model: string;
-  resolvedModel: string | null;
   temperature: number;
   topP: number;
   thinking: number;
   tonePreset: string;
   systemPrompt: string;
   voice: string;
+  stance: Stance;
+}
+
+/** Live/derived endpoint state — never persisted. */
+export interface EndpointLive {
   connection: ConnectionState;
+  resolvedModel: string | null;
   testResult: string | null;
 }
 
 export interface JudgeConfig {
+  enabled: boolean;
   endpoint: string;
   model: string;
-  resolvedModel: string | null;
-  connection: ConnectionState;
-  testResult: string | null;
+  temperature: number;
   weights: Record<Criterion, number>;
   maxScore: number;
   drawThreshold: number;
@@ -53,6 +61,12 @@ export interface GlobalConfig {
   executionMode: ExecutionMode;
   rounds: number;
   contextWindow: number;
+}
+
+export interface TopicCategory {
+  id: string;
+  label: string;
+  topics: string[];
 }
 
 export interface TurnScore {
@@ -77,10 +91,15 @@ export interface Turn {
   ttftMs: number;
 }
 
-export interface Telemetry {
+/** Audience-facing hardware load — drives the resource ticker. */
+export interface HardwareStats {
   gpuUtilization: number;
   memoryUsedGb: number;
   memoryTotalGb: number;
+}
+
+/** Developer-facing generation stats — drives the dev console. */
+export interface GenerationStats {
   tokensPerSec: number;
   ttftMs: number;
   roundTokenTotal: number;
@@ -88,15 +107,26 @@ export interface Telemetry {
   contextUsed: number;
 }
 
+export type LogSource = AgentId | "judge" | "system";
+
 export interface LogLine {
   ts: string;
   level: "info" | "warn" | "error" | "req" | "res";
+  source: LogSource;
+  endpoint: string | null;
   text: string;
+}
+
+export interface PersistedConfig {
+  agents: Record<AgentId, AgentConfig>;
+  judge: JudgeConfig;
+  global: GlobalConfig;
 }
 
 export interface DebateState {
   status: DebateStatus;
   topic: string;
+  category: string;
   round: number;
   turnIndex: number;
   activeAgent: AgentId | null;
@@ -110,10 +140,13 @@ export interface DebateState {
   currentRationale: string | null;
   judging: boolean;
   winner: AgentId | "draw" | null;
-  telemetry: Telemetry;
+  hardware: HardwareStats;
+  generation: GenerationStats;
   logs: LogLine[];
   agents: Record<AgentId, AgentConfig>;
+  agentLive: Record<AgentId, EndpointLive>;
   judge: JudgeConfig;
+  judgeLive: EndpointLive;
   global: GlobalConfig;
   simulation: boolean;
 }

@@ -10,7 +10,11 @@ export function buildTranscript(state: DebateState, turns: Turn[]): string {
   lines.push(`**Mode:** ${state.simulation ? "Simulation" : "Live"}`);
   lines.push(`**Rounds:** ${state.global.rounds}`);
   lines.push(
-    `**Models:** Alpha \`${state.agents.alpha.resolvedModel ?? "?"}\` · Beta \`${state.agents.beta.resolvedModel ?? "?"}\` · Judge \`${state.judge.resolvedModel ?? "?"}\``,
+    `**Stances:** ${state.agents.alpha.name} ${state.agents.alpha.stance.toUpperCase()} · ${state.agents.beta.name} ${state.agents.beta.stance.toUpperCase()}`,
+  );
+  lines.push(`**Judge:** ${state.judge.enabled ? "enabled" : "disabled"}`);
+  lines.push(
+    `**Models:** Alpha \`${state.agentLive.alpha.resolvedModel ?? state.agents.alpha.model}\` · Beta \`${state.agentLive.beta.resolvedModel ?? state.agents.beta.model}\` · Judge \`${state.judgeLive.resolvedModel ?? state.judge.model}\``,
   );
   lines.push("");
   lines.push("## Turns");

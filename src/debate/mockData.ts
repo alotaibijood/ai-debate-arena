@@ -3,20 +3,50 @@ import type {
   AgentId,
   Criterion,
   DebateState,
+  EndpointLive,
   GlobalConfig,
   JudgeConfig,
   LogLine,
+  TopicCategory,
   Turn,
   TurnScore,
 } from "./types";
 import { CRITERIA } from "./types";
 
-export const SUGGESTED_TOPICS = [
-  "This house believes AI models should run on-device, not in the cloud.",
-  "This house would ban targeted political advertising outright.",
-  "This house believes universal basic income beats a jobs guarantee.",
-  "This house would give autonomous vehicles priority over human drivers in cities.",
+export const TOPIC_CATEGORIES: TopicCategory[] = [
+  {
+    id: "on-device",
+    label: "On-device AI",
+    topics: [
+      "This house believes AI models should run on-device, not in the cloud.",
+      "This house would trade model size for local inference every time.",
+      "This house believes a desk-side supercomputer ends the cloud GPU queue.",
+      "This house believes private data should never leave the building to be useful.",
+    ],
+  },
+  {
+    id: "work",
+    label: "Tech & work",
+    topics: [
+      "This house believes AI pair programmers make engineers better, not lazier.",
+      "This house would let every employee build their own internal tools.",
+      "This house believes open-weight models will out-compete closed ones.",
+      "This house would put a human sign-off on every automated decision.",
+    ],
+  },
+  {
+    id: "society",
+    label: "Everyday life",
+    topics: [
+      "This house believes self-driving cars should get their own city lanes.",
+      "This house would teach prompting before handwriting in primary school.",
+      "This house believes AI-generated art belongs in a gallery.",
+      "This house would give every household a personal AI assistant by default.",
+    ],
+  },
 ];
+
+export const ALL_TOPICS = TOPIC_CATEGORIES.flatMap((c) => c.topics);
 
 export const TONE_PRESETS: Record<string, string> = {
   Aggressive:
@@ -102,8 +132,7 @@ export function scoreTurn(turn: Turn, judge: JudgeConfig): TurnScore {
   const seed = turn.round * 3 + (turn.agent === "alpha" ? 1 : 2);
   const criteria = criteriaScores(5.5 + ((seed * 1.7) % 3));
   const weightSum = CRITERIA.reduce((s, c) => s + judge.weights[c], 0) || 1;
-  const weighted =
-    CRITERIA.reduce((s, c) => s + criteria[c] * judge.weights[c], 0) / weightSum;
+  const weighted = CRITERIA.reduce((s, c) => s + criteria[c] * judge.weights[c], 0) / weightSum;
   const score = Math.round(((weighted / 10) * judge.maxScore + Number.EPSILON) * 10) / 10;
   return {
     turnId: turn.id,
@@ -116,29 +145,37 @@ export function scoreTurn(turn: Turn, judge: JudgeConfig): TurnScore {
   };
 }
 
-function agent(name: string, port: number, model: string, voice: string): AgentConfig {
+function agent(
+  name: string,
+  port: number,
+  model: string,
+  voice: string,
+  stance: AgentConfig["stance"],
+): AgentConfig {
   return {
     name,
     endpoint: `http://localhost:${port}/api/chat`,
     model,
-    resolvedModel: model,
     temperature: 0.7,
     topP: 0.9,
     thinking: 1,
     tonePreset: "Diplomatic",
     systemPrompt: TONE_PRESETS["Diplomatic"]!,
     voice,
-    connection: "checking",
-    testResult: null,
+    stance,
   };
 }
 
+export const initialAgents: Record<AgentId, AgentConfig> = {
+  alpha: agent("Agent Alpha", 11435, "gemma-4-26b", "af_heart", "for"),
+  beta: agent("Agent Beta", 11436, "llama-4-30b", "am_onyx", "against"),
+};
+
 export const initialJudge: JudgeConfig = {
+  enabled: true,
   endpoint: "http://localhost:11437/api/chat",
   model: "qwen3-32b-judge",
-  resolvedModel: "qwen3-32b-judge",
-  connection: "checking",
-  testResult: null,
+  temperature: 0.2,
   weights: { logic: 1.5, evidence: 1.5, rebuttal: 1, clarity: 1, persuasion: 1 },
   maxScore: 10,
   drawThreshold: 1.5,
@@ -156,19 +193,62 @@ export const initialGlobal: GlobalConfig = {
   contextWindow: 32768,
 };
 
+export const freshLive = (): EndpointLive => ({
+  connection: "unknown",
+  resolvedModel: null,
+  testResult: null,
+});
+
 export const seedLogs: LogLine[] = [
-  { ts: "10:02:11.402", level: "info", text: "arena boot · build 2.4.1 · device GB10" },
-  { ts: "10:02:11.884", level: "req", text: "GET http://localhost:11435/api/tags" },
-  { ts: "10:02:12.019", level: "res", text: "200 OK · 7 models installed" },
-  { ts: "10:02:12.140", level: "req", text: "GET http://localhost:11436/api/tags" },
-  { ts: "10:02:12.311", level: "res", text: "200 OK · 7 models installed" },
-  { ts: "10:02:12.480", level: "warn", text: "tts endpoint slow to respond (842ms) — continuing" },
+  {
+    ts: "10:02:11.402",
+    level: "info",
+    source: "system",
+    endpoint: null,
+    text: "arena boot · build 2.6.0 · device GB10",
+  },
+  {
+    ts: "10:02:11.884",
+    level: "req",
+    source: "alpha",
+    endpoint: "http://localhost:11435/api/tags",
+    text: "GET /api/tags",
+  },
+  {
+    ts: "10:02:12.019",
+    level: "res",
+    source: "alpha",
+    endpoint: "http://localhost:11435/api/tags",
+    text: "200 OK · 7 models installed",
+  },
+  {
+    ts: "10:02:12.140",
+    level: "req",
+    source: "beta",
+    endpoint: "http://localhost:11436/api/tags",
+    text: "GET /api/tags",
+  },
+  {
+    ts: "10:02:12.311",
+    level: "res",
+    source: "beta",
+    endpoint: "http://localhost:11436/api/tags",
+    text: "200 OK · 7 models installed",
+  },
+  {
+    ts: "10:02:12.480",
+    level: "warn",
+    source: "system",
+    endpoint: "http://localhost:8880/v1/audio/speech",
+    text: "tts endpoint slow to respond (842ms) — continuing",
+  },
 ];
 
 export function initialState(): DebateState {
   return {
     status: "intake",
     topic: "",
+    category: TOPIC_CATEGORIES[0]!.id,
     round: 0,
     turnIndex: -1,
     activeAgent: null,
@@ -182,22 +262,13 @@ export function initialState(): DebateState {
     currentRationale: null,
     judging: false,
     winner: null,
-    telemetry: {
-      gpuUtilization: 6,
-      memoryUsedGb: 94,
-      memoryTotalGb: 128,
-      tokensPerSec: 0,
-      ttftMs: 0,
-      roundTokenTotal: 0,
-      lastTurnMs: 0,
-      contextUsed: 0,
-    },
+    hardware: { gpuUtilization: 6, memoryUsedGb: 94, memoryTotalGb: 128 },
+    generation: { tokensPerSec: 0, ttftMs: 0, roundTokenTotal: 0, lastTurnMs: 0, contextUsed: 0 },
     logs: seedLogs,
-    agents: {
-      alpha: agent("Agent Alpha", 11435, "gemma-4-26b", "af_heart"),
-      beta: agent("Agent Beta", 11436, "llama-4-30b", "am_onyx"),
-    },
+    agents: initialAgents,
+    agentLive: { alpha: freshLive(), beta: freshLive() },
     judge: initialJudge,
+    judgeLive: freshLive(),
     global: initialGlobal,
     simulation: true,
   };

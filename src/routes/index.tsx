@@ -51,11 +51,11 @@ function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
       </div>
       <span
         className={
-          "shrink-0 text-[clamp(0.95rem,2.6vh,1.75rem)] leading-none font-bold tracking-[0.18em] uppercase " +
+          "shrink-0 text-[clamp(max(0.85rem,2.4vh),2.6vh,1.75rem)] leading-none font-bold tracking-[0.18em] uppercase " +
           (id === "alpha" ? "text-agent-a" : "text-agent-b")
         }
       >
-        {cfg.name}
+        {cfg.stance === "for" ? "For" : "Against"}
       </span>
       <div
         className={
@@ -120,7 +120,12 @@ function Arena() {
 
       {state.status === "intake" || state.status === "complete" ? (
         <div className="px-3 pb-[clamp(0.15rem,0.6vh,0.5rem)]">
-          <IntakeBar onStart={ctrl.start} />
+          <IntakeBar
+            onStart={ctrl.start}
+            category={state.category}
+            onCategoryChange={ctrl.setCategory}
+            showTicker={state.status === "intake"}
+          />
         </div>
       ) : null}
 
@@ -128,7 +133,7 @@ function Arena() {
         <ControlBar ctrl={ctrl} />
       </div>
 
-      <ResourceTicker telemetry={state.telemetry} />
+      <ResourceTicker hardware={state.hardware} />
 
       <Configurator open={configOpen} onOpenChange={setConfigOpen} ctrl={ctrl} />
       <DevConsole open={devOpen} onOpenChange={setDevOpen} state={state} />
