@@ -288,3 +288,16 @@
 @utility lean-throb {
   animation: lean-throb 1.6s ease-in-out infinite;
 }
+
+@keyframes ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@utility ticker-track {
+  animation: ticker 42s linear infinite;
+}

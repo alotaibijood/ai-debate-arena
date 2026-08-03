@@ -1,4 +1,4 @@
-import type { Telemetry } from "@/debate/types";
+import type { HardwareStats } from "@/debate/types";
 
 function Gauge({
   value,
@@ -44,29 +44,31 @@ function Gauge({
         </text>
       </svg>
       <div className="leading-tight">
-        <p className="text-[clamp(0.6rem,1.3vh,0.85rem)] tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="text-[clamp(max(0.72rem,2.2vh),2.2vh,1rem)] tracking-[0.22em] text-muted-foreground uppercase">
           {label}
         </p>
-        <p className="font-mono text-[clamp(0.7rem,1.6vh,1.05rem)] font-medium">{detail}</p>
+        <p className="font-mono text-[clamp(max(0.8rem,2.4vh),2.6vh,1.25rem)] font-medium">
+          {detail}
+        </p>
       </div>
     </div>
   );
 }
 
-export function ResourceTicker({ telemetry }: { telemetry: Telemetry }) {
-  const memPct = (telemetry.memoryUsedGb / telemetry.memoryTotalGb) * 100;
+export function ResourceTicker({ hardware }: { hardware: HardwareStats }) {
+  const memPct = (hardware.memoryUsedGb / hardware.memoryTotalGb) * 100;
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-[clamp(1.25rem,5vw,4rem)] gap-y-2 border-t border-border bg-surface/60 px-4 py-[clamp(0.4rem,1.2vh,0.9rem)]">
       <Gauge
-        value={telemetry.gpuUtilization}
+        value={hardware.gpuUtilization}
         label="GPU"
-        detail={`${telemetry.gpuUtilization}% util`}
+        detail={`${hardware.gpuUtilization}% util`}
         color="var(--judge)"
       />
       <Gauge
         value={memPct}
         label="Memory"
-        detail={`${telemetry.memoryUsedGb} / ${telemetry.memoryTotalGb} GB`}
+        detail={`${hardware.memoryUsedGb} / ${hardware.memoryTotalGb} GB`}
         color="var(--agent-b)"
       />
     </div>

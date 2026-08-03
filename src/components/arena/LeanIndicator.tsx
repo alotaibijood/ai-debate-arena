@@ -1,5 +1,44 @@
 import { cn } from "@/lib/utils";
-import type { DebateState } from "@/debate/types";
+import type { AgentId, DebateState } from "@/debate/types";
+import { StatusDot } from "./HeaderRow";
+import { agentTheme } from "./tokens";
+
+function AgentIdentity({ state, id }: { state: DebateState; id: AgentId }) {
+  const cfg = state.agents[id];
+  const live = state.agentLive[id];
+  const t = agentTheme[id];
+  const align = id === "alpha" ? "items-start text-left" : "items-end text-right";
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-[0.15rem]", align)}>
+      <div className="flex items-center gap-2">
+        {id === "alpha" ? <StatusDot status={live.connection} /> : null}
+        <span
+          className={cn(
+            "truncate text-[clamp(max(0.85rem,2.6vh),2.8vh,1.6rem)] leading-none font-bold tracking-[0.14em] uppercase",
+            t.text,
+          )}
+        >
+          {cfg.name}
+        </span>
+        {id === "beta" ? <StatusDot status={live.connection} /> : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <span
+          className={cn(
+            "rounded-full px-2 py-[0.1rem] text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] font-bold tracking-[0.2em] uppercase",
+            t.softBg,
+            t.text,
+          )}
+        >
+          {cfg.stance === "for" ? "For" : "Against"}
+        </span>
+        <span className="truncate font-mono text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] text-muted-foreground">
+          {live.resolvedModel ?? cfg.model}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function LeanIndicator({ state }: { state: DebateState }) {
   const pct = ((state.lean + 1) / 2) * 100;
@@ -8,10 +47,12 @@ export function LeanIndicator({ state }: { state: DebateState }) {
 
   return (
     <div className="w-full">
-      <div className="mb-[0.3rem] flex items-center justify-between text-[clamp(0.5rem,1vh,0.68rem)] font-semibold tracking-[0.28em] uppercase">
-        <span className="text-agent-a">{state.agents.alpha.name}</span>
-        <span className="text-muted-foreground">Who's winning</span>
-        <span className="text-agent-b">{state.agents.beta.name}</span>
+      <div className="mb-[0.3rem] grid grid-cols-[1fr_auto_1fr] items-end gap-3">
+        <AgentIdentity state={state} id="alpha" />
+        <span className="text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] font-semibold tracking-[0.28em] text-muted-foreground uppercase">
+          Who's winning
+        </span>
+        <AgentIdentity state={state} id="beta" />
       </div>
 
       {/* rope / arc track */}
@@ -23,7 +64,6 @@ export function LeanIndicator({ state }: { state: DebateState }) {
               "linear-gradient(90deg, var(--agent-a) 0%, var(--agent-a-soft) 34%, var(--surface-2) 50%, var(--agent-b-soft) 66%, var(--agent-b) 100%)",
           }}
         >
-          {/* glow trail from centre to the knot */}
           <div
             className="absolute inset-y-0 transition-all duration-700 ease-out"
             style={{
@@ -38,10 +78,8 @@ export function LeanIndicator({ state }: { state: DebateState }) {
           />
         </div>
 
-        {/* centre post */}
         <div className="absolute top-1/2 left-1/2 h-[clamp(1rem,2.4vh,1.7rem)] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-border" />
 
-        {/* knot — the wrapper owns the position, the inner node only scales */}
         <div
           className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-out"
           style={{ left: `${pct}%` }}
