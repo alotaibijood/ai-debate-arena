@@ -77,6 +77,17 @@ const agentFaces: Record<EmotionalState, Face> = {
     mouth: "M 46 82 Q 58 82 74 74",
     glow: 0.85,
   },
+  draw: {
+    // level, unresolved: flat brows, steady gaze, straight mouth
+    eyeRy: 6.5,
+    eyeRx: 7,
+    brow: -2,
+    browRight: 2,
+    browOpacity: 0.5,
+    browDy: -1,
+    mouth: "M 49 82 L 71 82",
+    glow: 0.5,
+  },
   dejected: {
     eyeRy: 5.5,
     eyeRx: 6,
@@ -112,7 +123,7 @@ const judgeFaces: Record<JudgeEmotionalState, Face> = {
     mouth: "M 52 84 Q 61 82 69 84",
     glow: 1,
   },
-  verdict: {
+  "delivering-verdict": {
     eyeRy: 6,
     eyeRx: 7.5,
     brow: -5,

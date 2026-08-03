@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildTurns, initialState, scoreTurn, TONE_PRESETS } from "./mockData";
+import {
+  buildTurns,
+  freshLive,
+  initialAgents,
+  initialGlobal,
+  initialJudge,
+  initialState,
+  scoreTurn,
+  TONE_PRESETS,
+} from "./mockData";
 import type {
   AgentConfig,
   AgentId,
@@ -7,13 +16,23 @@ import type {
   GlobalConfig,
   JudgeConfig,
   LogLine,
+  LogSource,
+  PersistedConfig,
   Turn,
 } from "./types";
 
+const STORAGE_KEY = "debate-arena-config-v1";
+
 const now = () => new Date().toISOString().slice(11, 23);
 
-function log(state: DebateState, level: LogLine["level"], text: string): LogLine[] {
-  return [...state.logs, { ts: now(), level, text }].slice(-200);
+function log(
+  state: DebateState,
+  level: LogLine["level"],
+  source: LogSource,
+  endpoint: string | null,
+  text: string,
+): LogLine[] {
+  return [...state.logs, { ts: now(), level, source, endpoint, text }].slice(-200);
 }
 
 /** Turn score -> lean delta. Neutral at half the max score. */
@@ -24,12 +43,40 @@ function leanDelta(score: number, max: number, agent: AgentId) {
   return normalized >= 0 ? dir * magnitude : -dir * magnitude * 0.6;
 }
 
+function loadPersisted(): Partial<PersistedConfig> | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Partial<PersistedConfig>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useDebate() {
   const [state, setState] = useState<DebateState>(initialState);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const revealTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** monotonic turn token — any pending completion from an older token is ignored */
+  const seq = useRef(0);
+  const pausedRef = useRef(false);
 
   const turns = useMemo(() => buildTurns(state.global.rounds), [state.global.rounds]);
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
+
+  pausedRef.current = state.paused;
+
+  const clearTimers = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }, []);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(fn, ms);
+    timers.current.push(id);
+    return id;
+  }, []);
 
   const stopReveal = useCallback(() => {
     if (revealTimer.current) clearInterval(revealTimer.current);
@@ -40,120 +87,203 @@ export function useDebate() {
     }
   }, []);
 
-  // Connection check on mount: checking -> online/offline
+  /** hard stop of anything in flight; invalidates every pending completion */
+  const abortInFlight = useCallback(() => {
+    seq.current += 1;
+    stopReveal();
+    clearTimers();
+  }, [clearTimers, stopReveal]);
+
+  // Load persisted settings (settings only — never live state)
   useEffect(() => {
+    const saved = loadPersisted();
+    if (!saved) return;
+    setState((s) => ({
+      ...s,
+      agents: {
+        alpha: { ...initialAgents.alpha, ...saved.agents?.alpha },
+        beta: { ...initialAgents.beta, ...saved.agents?.beta },
+      },
+      judge: { ...initialJudge, ...saved.judge },
+      global: { ...initialGlobal, ...saved.global },
+    }));
+  }, []);
+
+  // Persist settings only
+  useEffect(() => {
+    try {
+      const payload: PersistedConfig = {
+        agents: state.agents,
+        judge: state.judge,
+        global: state.global,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, [state.agents, state.judge, state.global]);
+
+  // Connection check on mount: unknown -> checking -> online
+  useEffect(() => {
+    setState((s) => ({
+      ...s,
+      agentLive: {
+        alpha: { ...s.agentLive.alpha, connection: "checking" },
+        beta: { ...s.agentLive.beta, connection: "checking" },
+      },
+      judgeLive: { ...s.judgeLive, connection: "checking" },
+    }));
     const t = setTimeout(() => {
       setState((s) => ({
         ...s,
-        agents: {
-          alpha: { ...s.agents.alpha, connection: "online" },
-          beta: { ...s.agents.beta, connection: "online" },
+        agentLive: {
+          alpha: { ...s.agentLive.alpha, connection: "online", resolvedModel: s.agents.alpha.model },
+          beta: { ...s.agentLive.beta, connection: "online", resolvedModel: s.agents.beta.model },
         },
-        judge: { ...s.judge, connection: "online" },
+        judgeLive: { ...s.judgeLive, connection: "online", resolvedModel: s.judge.model },
         simulation: s.global.executionMode !== "live",
-        logs: log(s, "info", "health check complete · alpha ok · beta ok · judge ok"),
+        logs: log(s, "info", "system", null, "health check complete · alpha ok · beta ok · judge ok"),
       }));
     }, 1400);
     return () => clearTimeout(t);
   }, []);
 
-  // Ambient GPU ticker
+  // Ambient hardware ticker
   useEffect(() => {
     const id = setInterval(() => {
       setState((s) => {
         const speaking = s.activeAgent !== null && s.revealedWords > 0 && !s.paused;
         const target = speaking ? 68 + Math.random() * 28 : 4 + Math.random() * 8;
-        const gpu = s.telemetry.gpuUtilization + (target - s.telemetry.gpuUtilization) * 0.35;
-        return { ...s, telemetry: { ...s.telemetry, gpuUtilization: Math.round(gpu) } };
+        const gpu = s.hardware.gpuUtilization + (target - s.hardware.gpuUtilization) * 0.35;
+        const memTarget = speaking ? 108 : 94;
+        const mem = s.hardware.memoryUsedGb + (memTarget - s.hardware.memoryUsedGb) * 0.15;
+        return {
+          ...s,
+          hardware: {
+            ...s.hardware,
+            gpuUtilization: Math.round(gpu),
+            memoryUsedGb: Math.round(mem),
+          },
+        };
       });
     }, 450);
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => stopReveal, [stopReveal]);
+  useEffect(() => {
+    return () => {
+      stopReveal();
+      clearTimers();
+    };
+  }, [clearTimers, stopReveal]);
 
-  const finishTurn = useCallback((turn: Turn) => {
-    setState((s) => ({
-      ...s,
-      status: "judging",
-      judging: true,
-      judgeEmotion: "deliberating",
-      revealedWords: turn.text.split(" ").length,
-      logs: log(
-        s,
-        "info",
-        `judge · scoring ${turn.id} · interim · weights ${Object.values(s.judge.weights).join("/")}`,
-      ),
-    }));
+  /** forward declaration so finishTurn can autoplay into the next turn */
+  const nextTurnRef = useRef<() => void>(() => {});
 
-    setTimeout(() => {
-      setState((s) => {
-        const judged = scoreTurn(turn, s.judge);
-        const scores = [...s.scores.filter((x) => x.turnId !== turn.id), judged];
-        const lean = Math.max(
-          -1,
-          Math.min(1, s.lean + leanDelta(judged.score, s.judge.maxScore, turn.agent)),
-        );
-        const isLast = turn.id === `r${s.global.rounds}-beta`;
-        const alphaTotal = scores
-          .filter((x) => x.agent === "alpha")
-          .reduce((a, b) => a + b.score, 0);
-        const betaTotal = scores.filter((x) => x.agent === "beta").reduce((a, b) => a + b.score, 0);
-        const winner = !isLast
-          ? null
-          : Math.abs(alphaTotal - betaTotal) <= s.judge.drawThreshold
-            ? ("draw" as const)
-            : alphaTotal > betaTotal
-              ? ("alpha" as const)
-              : ("beta" as const);
-        const gained = judged.score >= s.judge.maxScore / 2;
-        const opponent: AgentId = turn.agent === "alpha" ? "beta" : "alpha";
-        const reaction: DebateState["emotions"] = {
-          ...s.emotions,
-          [turn.agent]: gained ? "happy" : "frustrated",
-          [opponent]: gained ? "frustrated" : "happy",
-        };
-        const endEmotions: DebateState["emotions"] =
-          winner === "draw"
-            ? { alpha: "idle", beta: "idle" }
-            : winner === "alpha"
-              ? { alpha: "smug", beta: "dejected" }
-              : { alpha: "dejected", beta: "smug" };
-        return {
-          ...s,
-          judging: false,
-          scores,
-          lean,
-          currentRationale: judged.rationale,
-          status: isLast ? "complete" : "round_in_progress",
-          judgeEmotion: isLast ? "verdict" : "idle",
-          winner,
-          currentTurn: isLast ? null : s.currentTurn,
-          activeAgent: isLast ? null : s.activeAgent,
-          emotions: isLast ? endEmotions : reaction,
-          telemetry: {
-            ...s.telemetry,
-            lastTurnMs: turn.durationMs,
-            ttftMs: turn.ttftMs,
-            tokensPerSec: Math.round((turn.tokens / turn.durationMs) * 1000 * 10) / 10,
-            roundTokenTotal: s.telemetry.roundTokenTotal + turn.tokens,
-            contextUsed: Math.min(
-              s.global.contextWindow,
-              s.telemetry.contextUsed + turn.tokens * 4,
+  const finishTurn = useCallback(
+    (turn: Turn, token: number) => {
+      if (token !== seq.current) return;
+      setState((s) => ({
+        ...s,
+        status: "judging",
+        judging: s.judge.enabled,
+        judgeEmotion: s.judge.enabled ? "deliberating" : s.judgeEmotion,
+        revealedWords: turn.text.split(" ").length,
+        logs: log(
+          s,
+          "info",
+          "judge",
+          s.judge.endpoint,
+          `scoring ${turn.id} · interim · weights ${Object.values(s.judge.weights).join("/")}`,
+        ),
+      }));
+
+      later(() => {
+        if (token !== seq.current) return;
+        setState((s) => {
+          const judged = scoreTurn(turn, s.judge);
+          const scores = [...s.scores.filter((x) => x.turnId !== turn.id), judged];
+          const lean = Math.max(
+            -1,
+            Math.min(1, s.lean + leanDelta(judged.score, s.judge.maxScore, turn.agent)),
+          );
+          const isLast = turn.id === `r${s.global.rounds}-beta`;
+          const alphaTotal = scores
+            .filter((x) => x.agent === "alpha")
+            .reduce((a, b) => a + b.score, 0);
+          const betaTotal = scores
+            .filter((x) => x.agent === "beta")
+            .reduce((a, b) => a + b.score, 0);
+          const winner = !isLast
+            ? null
+            : Math.abs(alphaTotal - betaTotal) <= s.judge.drawThreshold
+              ? ("draw" as const)
+              : alphaTotal > betaTotal
+                ? ("alpha" as const)
+                : ("beta" as const);
+          const gained = judged.score >= s.judge.maxScore / 2;
+          const opponent: AgentId = turn.agent === "alpha" ? "beta" : "alpha";
+          const reaction: DebateState["emotions"] = {
+            ...s.emotions,
+            [turn.agent]: gained ? "happy" : "frustrated",
+            [opponent]: gained ? "frustrated" : "happy",
+          };
+          const endEmotions: DebateState["emotions"] =
+            winner === "draw"
+              ? { alpha: "draw", beta: "draw" }
+              : winner === "alpha"
+                ? { alpha: "smug", beta: "dejected" }
+                : { alpha: "dejected", beta: "smug" };
+          return {
+            ...s,
+            judging: false,
+            scores,
+            lean,
+            currentRationale: judged.rationale,
+            status: isLast ? "complete" : "round_in_progress",
+            judgeEmotion: isLast ? "delivering-verdict" : "idle",
+            winner,
+            currentTurn: isLast ? null : s.currentTurn,
+            activeAgent: isLast ? null : s.activeAgent,
+            emotions: isLast ? endEmotions : reaction,
+            generation: {
+              ...s.generation,
+              lastTurnMs: turn.durationMs,
+              ttftMs: turn.ttftMs,
+              tokensPerSec: Math.round((turn.tokens / turn.durationMs) * 1000 * 10) / 10,
+              roundTokenTotal: s.generation.roundTokenTotal + turn.tokens,
+              contextUsed: Math.min(
+                s.global.contextWindow,
+                s.generation.contextUsed + turn.tokens * 4,
+              ),
+            },
+            logs: log(
+              s,
+              "res",
+              "judge",
+              s.judge.endpoint,
+              `${turn.id} · ${judged.score}/${s.judge.maxScore} "${judged.rationale}" · ${turn.tokens} tok · ${turn.durationMs}ms · ${Math.round((turn.tokens / turn.durationMs) * 1000)} tok/s · ttft ${turn.ttftMs}ms`,
             ),
-          },
-          logs: log(
-            s,
-            "res",
-            `judge · ${turn.id} · ${judged.score}/${s.judge.maxScore} "${judged.rationale}" · ${turn.tokens} tok · ${turn.durationMs}ms · ${Math.round((turn.tokens / turn.durationMs) * 1000)} tok/s · ttft ${turn.ttftMs}ms`,
-          ),
+          };
+        });
+
+        // autoplay into the next turn, respecting pause
+        const advance = () => {
+          if (token !== seq.current) return;
+          if (pausedRef.current) {
+            later(advance, 400);
+            return;
+          }
+          nextTurnRef.current();
         };
-      });
-    }, 900);
-  }, []);
+        later(advance, 2200);
+      }, 900);
+    },
+    [later],
+  );
 
   const speak = useCallback(
-    (turn: Turn) => {
+    (turn: Turn, token: number) => {
       stopReveal();
       const words = turn.text.split(" ").length;
       const wantVoice = state.global.ttsEnabled && !state.simulation;
@@ -162,26 +292,33 @@ export function useDebate() {
         let i = 0;
         const step = Math.max(45, durationMs / words);
         revealTimer.current = setInterval(() => {
+          if (token !== seq.current) {
+            stopReveal();
+            return;
+          }
+          if (pausedRef.current) return;
           i += 1;
-          setState((s) => (s.paused ? s : { ...s, revealedWords: Math.min(words, i) }));
+          setState((s) => ({ ...s, revealedWords: Math.min(words, i) }));
           if (i >= words) {
             stopReveal();
-            finishTurn(turn);
+            finishTurn(turn, token);
           }
         }, step);
       };
 
       if (!wantVoice) {
-        // instant reveal when voice is off
-        setState((s) => ({ ...s, revealedWords: words }));
-        setTimeout(() => finishTurn(turn), 600);
+        setState((s) => ({ ...s, revealedWords: 0 }));
+        runReveal(turn.durationMs);
         return;
       }
 
       // best-effort TTS; never blocks the debate
       const endpoint = state.global.ttsEndpoints[0];
       const voice = state.agents[turn.agent].voice;
-      if (!endpoint) return runReveal(turn.durationMs);
+      if (!endpoint) {
+        runReveal(turn.durationMs);
+        return;
+      }
       fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -189,13 +326,18 @@ export function useDebate() {
       })
         .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
         .then((blob) => {
+          if (token !== seq.current) return;
           const audio = new Audio(URL.createObjectURL(blob));
           audioRef.current = audio;
           audio.onloadedmetadata = () => runReveal((audio.duration || 4) * 1000);
           void audio.play().catch(() => runReveal(turn.durationMs));
         })
         .catch(() => {
-          setState((s) => ({ ...s, logs: log(s, "warn", "tts unavailable — text-only reveal") }));
+          if (token !== seq.current) return;
+          setState((s) => ({
+            ...s,
+            logs: log(s, "warn", "system", endpoint, "tts unavailable — text-only reveal"),
+          }));
           runReveal(turn.durationMs);
         });
     },
@@ -206,9 +348,14 @@ export function useDebate() {
     setState((s) => {
       if (s.status === "intake" || s.status === "complete") return s;
       const idx = s.turnIndex + 1;
-      const turn = turns[idx];
+      const turn = turnsRef.current[idx];
       if (!turn) return s;
-      queueMicrotask(() => speak(turn));
+      // invalidate anything still pending from the previous turn, then claim a token
+      seq.current += 1;
+      const token = seq.current;
+      stopReveal();
+      clearTimers();
+      queueMicrotask(() => speak(turn, token));
       return {
         ...s,
         status: "round_in_progress",
@@ -227,54 +374,73 @@ export function useDebate() {
         logs: log(
           s,
           "req",
-          `POST ${s.agents[turn.agent].endpoint} · model ${s.agents[turn.agent].model} · round ${turn.round}`,
+          turn.agent,
+          s.agents[turn.agent].endpoint,
+          `POST /api/chat · model ${s.agents[turn.agent].model} · round ${turn.round}`,
         ),
       };
     });
-  }, [speak, turns]);
+  }, [clearTimers, speak, stopReveal]);
+
+  nextTurnRef.current = nextTurn;
 
   const start = useCallback(
     (topic: string) => {
-      stopReveal();
+      abortInFlight();
       setState((s) => ({
         ...initialState(),
         agents: s.agents,
+        agentLive: s.agentLive,
         judge: s.judge,
+        judgeLive: s.judgeLive,
         global: s.global,
+        category: s.category,
         simulation: s.simulation,
-        logs: log(s, "info", `debate start · "${topic}"`),
+        logs: log(s, "info", "system", null, `debate start · "${topic}"`),
         topic,
         status: "round_in_progress",
         round: 1,
         turnIndex: -1,
         emotions: { alpha: "idle", beta: "idle" },
       }));
-      setTimeout(() => nextTurn(), 60);
+      later(() => nextTurnRef.current(), 400);
     },
-    [nextTurn, stopReveal],
+    [abortInFlight, later],
   );
 
   const reset = useCallback(() => {
-    stopReveal();
+    abortInFlight();
     setState((s) => ({
       ...initialState(),
       agents: s.agents,
+      agentLive: s.agentLive,
       judge: s.judge,
+      judgeLive: s.judgeLive,
       global: s.global,
+      category: s.category,
       simulation: s.simulation,
-      logs: log(s, "info", "arena reset"),
+      logs: log(s, "info", "system", null, "arena reset"),
     }));
-  }, [stopReveal]);
+  }, [abortInFlight]);
 
   const togglePause = useCallback(() => {
     setState((s) => {
       const paused = !s.paused;
+      pausedRef.current = paused;
       if (audioRef.current) {
         if (paused) audioRef.current.pause();
         else void audioRef.current.play().catch(() => {});
       }
-      return { ...s, paused, logs: log(s, "info", paused ? "paused" : "resumed") };
+      return {
+        ...s,
+        paused,
+        logs: log(s, "info", "system", null, paused ? "paused" : "resumed"),
+      };
     });
+  }, []);
+
+  const setCategory = useCallback((category: string) => {
+    setState((s) => ({ ...s, category }));
   }, []);
 
   const rescore = useCallback(() => {
@@ -282,16 +448,17 @@ export function useDebate() {
       ...s,
       judging: true,
       judgeEmotion: "deliberating",
-      logs: log(s, "info", "judge · re-score requested"),
+      logs: log(s, "info", "judge", s.judge.endpoint, "re-score requested"),
     }));
-    setTimeout(() => {
+    later(() => {
       setState((s) => {
         const scores = s.scores.map((sc) => {
-          const turn = turns.find((t) => t.id === sc.turnId);
+          const turn = turnsRef.current.find((t) => t.id === sc.turnId);
           return turn ? scoreTurn(turn, s.judge) : sc;
         });
         const lean = scores.reduce(
-          (acc, sc) => Math.max(-1, Math.min(1, acc + leanDelta(sc.score, s.judge.maxScore, sc.agent))),
+          (acc, sc) =>
+            Math.max(-1, Math.min(1, acc + leanDelta(sc.score, s.judge.maxScore, sc.agent))),
           0,
         );
         return {
@@ -299,12 +466,12 @@ export function useDebate() {
           scores,
           lean,
           judging: false,
-          judgeEmotion: s.status === "complete" ? "verdict" : "idle",
-          logs: log(s, "res", "judge · re-score complete"),
+          judgeEmotion: s.status === "complete" ? "delivering-verdict" : "idle",
+          logs: log(s, "res", "judge", s.judge.endpoint, "re-score complete"),
         };
       });
     }, 800);
-  }, [turns]);
+  }, [later]);
 
   const updateAgent = useCallback((id: AgentId, patch: Partial<AgentConfig>) => {
     setState((s) => ({ ...s, agents: { ...s.agents, [id]: { ...s.agents[id], ...patch } } }));
@@ -329,67 +496,50 @@ export function useDebate() {
           ? true
           : global.executionMode === "live"
             ? false
-            : s.agents.alpha.connection !== "online" || s.agents.beta.connection !== "online";
+            : s.agentLive.alpha.connection !== "online" ||
+              s.agentLive.beta.connection !== "online";
       return { ...s, global, simulation };
     });
   }, []);
 
   const testConnection = useCallback(
     (target: AgentId | "judge") => {
-      const key = target === "judge" ? "judge" : target;
       setState((s) =>
         target === "judge"
-          ? { ...s, judge: { ...s.judge, connection: "checking", testResult: null } }
+          ? { ...s, judgeLive: { ...freshLive(), connection: "checking" } }
           : {
               ...s,
-              agents: {
-                ...s.agents,
-                [target]: { ...s.agents[target], connection: "checking", testResult: null },
+              agentLive: {
+                ...s.agentLive,
+                [target]: { ...freshLive(), connection: "checking" },
               },
             },
       );
-      setTimeout(() => {
+      later(() => {
         setState((s) => {
           const cfg = target === "judge" ? s.judge : s.agents[target];
           const reachable = cfg.endpoint.trim().length > 0 && !cfg.endpoint.includes("unreachable");
-          const found = 7;
           const result = reachable
-            ? `Reachable · ${found} models installed`
+            ? "Reachable · 7 models installed"
             : "Unreachable · connection refused";
           const logs = log(
             s,
             reachable ? "res" : "error",
-            `test ${key} · ${cfg.endpoint} · ${result}`,
+            target,
+            cfg.endpoint,
+            `test connection · ${result}`,
           );
-          if (target === "judge") {
-            return {
-              ...s,
-              logs,
-              judge: {
-                ...s.judge,
-                connection: reachable ? "online" : "offline",
-                testResult: result,
-                resolvedModel: reachable ? s.judge.model : null,
-              },
-            };
-          }
-          return {
-            ...s,
-            logs,
-            agents: {
-              ...s.agents,
-              [target]: {
-                ...s.agents[target],
-                connection: reachable ? "online" : "offline",
-                testResult: result,
-                resolvedModel: reachable ? s.agents[target].model : null,
-              },
-            },
+          const live = {
+            connection: reachable ? ("online" as const) : ("offline" as const),
+            testResult: result,
+            resolvedModel: reachable ? cfg.model : null,
           };
+          if (target === "judge") return { ...s, logs, judgeLive: live };
+          return { ...s, logs, agentLive: { ...s.agentLive, [target]: live } };
         });
       }, 1200);
     },
-    [],
+    [later],
   );
 
   const copyEndpointToAll = useCallback((from: AgentId | "judge") => {
@@ -402,7 +552,7 @@ export function useDebate() {
           beta: { ...s.agents.beta, endpoint: url },
         },
         judge: { ...s.judge, endpoint: url },
-        logs: log(s, "info", `endpoint ${url} copied to all three`),
+        logs: log(s, "info", "system", url, "endpoint copied to all three"),
       };
     });
   }, []);
@@ -415,6 +565,7 @@ export function useDebate() {
     reset,
     togglePause,
     rescore,
+    setCategory,
     updateAgent,
     setTonePreset,
     updateJudge,
