@@ -44,10 +44,10 @@ function Gauge({
         </text>
       </svg>
       <div className="leading-tight">
-        <p className="text-[clamp(max(0.72rem,2.2vh),2.2vh,1rem)] tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="text-[clamp(var(--fs-floor),2.2vh,1.1rem)] tracking-[0.22em] text-muted-foreground uppercase">
           {label}
         </p>
-        <p className="font-mono text-[clamp(max(0.8rem,2.4vh),2.6vh,1.25rem)] font-medium">
+        <p className="font-mono text-[clamp(max(0.8rem,2.4vh),2.6vh,1.35rem)] font-medium">
           {detail}
         </p>
       </div>
