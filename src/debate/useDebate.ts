@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildTurns,
   freshLive,
+  generateTopicFor,
   initialAgents,
   initialGlobal,
   initialJudge,
   initialState,
+  randomStances,
   scoreTurn,
   TONE_PRESETS,
 } from "./mockData";
@@ -385,24 +387,39 @@ export function useDebate() {
   nextTurnRef.current = nextTurn;
 
   const start = useCallback(
-    (topic: string) => {
+    (topicArg?: string) => {
       abortInFlight();
-      setState((s) => ({
-        ...initialState(),
-        agents: s.agents,
-        agentLive: s.agentLive,
-        judge: s.judge,
-        judgeLive: s.judgeLive,
-        global: s.global,
-        category: s.category,
-        simulation: s.simulation,
-        logs: log(s, "info", "system", null, `debate start · "${topic}"`),
-        topic,
-        status: "round_in_progress",
-        round: 1,
-        turnIndex: -1,
-        emotions: { alpha: "idle", beta: "idle" },
-      }));
+      setState((s) => {
+        const topic = topicArg ?? s.topic;
+        if (!topic) return s;
+        // FOR/AGAINST is re-rolled fresh for every debate; turn order is not.
+        const stances = randomStances();
+        return {
+          ...initialState(),
+          agents: {
+            alpha: { ...s.agents.alpha, stance: stances.alpha },
+            beta: { ...s.agents.beta, stance: stances.beta },
+          },
+          agentLive: s.agentLive,
+          judge: s.judge,
+          judgeLive: s.judgeLive,
+          global: s.global,
+          category: s.category,
+          simulation: s.simulation,
+          logs: log(
+            s,
+            "info",
+            "system",
+            null,
+            `debate start · "${topic}" · alpha ${stances.alpha} / beta ${stances.beta}`,
+          ),
+          topic,
+          status: "round_in_progress",
+          round: 1,
+          turnIndex: -1,
+          emotions: { alpha: "idle", beta: "idle" },
+        };
+      });
       later(() => nextTurnRef.current(), 400);
     },
     [abortInFlight, later],
@@ -439,8 +456,40 @@ export function useDebate() {
     });
   }, []);
 
-  const setCategory = useCallback((category: string) => {
-    setState((s) => ({ ...s, category }));
+  /** Tapping a category mocks backend topic generation within that category. */
+  const generateTopic = useCallback(
+    (category: string) => {
+      abortInFlight();
+      setState((s) => ({
+        ...s,
+        category,
+        generatingTopic: true,
+        topic: "",
+        logs: log(s, "req", "judge", s.judge.endpoint, `generate topic · category ${category}`),
+      }));
+      later(() => {
+        setState((s) => {
+          const topic = generateTopicFor(category, s.topic);
+          return {
+            ...s,
+            topic,
+            generatingTopic: false,
+            logs: log(s, "res", "judge", s.judge.endpoint, `topic generated · "${topic}"`),
+          };
+        });
+      }, 1300);
+    },
+    [abortInFlight, later],
+  );
+
+  /** Clicking a topic off the idle ticker — already-finished text, no generation. */
+  const pickTopic = useCallback((topic: string) => {
+    setState((s) => ({
+      ...s,
+      topic,
+      generatingTopic: false,
+      logs: log(s, "info", "system", null, `topic selected · "${topic}"`),
+    }));
   }, []);
 
   const rescore = useCallback(() => {
@@ -565,7 +614,8 @@ export function useDebate() {
     reset,
     togglePause,
     rescore,
-    setCategory,
+    generateTopic,
+    pickTopic,
     updateAgent,
     setTonePreset,
     updateJudge,
