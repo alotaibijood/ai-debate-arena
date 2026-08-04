@@ -4,14 +4,15 @@ import type { ConnectionState, DebateState } from "@/debate/types";
 import { JudgeAvatar } from "./AgentAvatar";
 
 export function StatusDot({ status }: { status: ConnectionState }) {
-  if (status === "checking") return <Loader2 className="h-3 w-3 animate-spin text-judge" />;
+  if (status === "checking")
+    return <Loader2 className="h-3 w-3 animate-spin text-status-checking" />;
   if (status === "unknown")
     return <span className="h-2.5 w-2.5 rounded-full border border-muted-foreground/60" />;
   return (
     <span
       className={cn(
         "h-2.5 w-2.5 rounded-full",
-        status === "online" ? "bg-agent-b" : "bg-destructive",
+        status === "online" ? "bg-agent-a" : "bg-status-offline",
       )}
     />
   );
@@ -23,13 +24,13 @@ export function HeaderRow({ state }: { state: DebateState }) {
   return (
     <div className="grid grid-cols-3 items-center gap-x-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-surface px-2.5 py-1 text-[clamp(max(0.72rem,2.2vh),2.4vh,1.05rem)] font-semibold tracking-wide uppercase">
+        <span className="rounded-md bg-surface px-2.5 py-1 text-[clamp(var(--fs-floor),2.4vh,1.15rem)] font-semibold tracking-wide uppercase">
           Round {Math.max(1, state.round)} of {state.global.rounds}
         </span>
         <span
           className={cn(
-            "flex items-center gap-1.5 rounded-md px-2 py-1 text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] font-semibold tracking-wider uppercase",
-            state.simulation ? "bg-judge-soft text-judge" : "bg-agent-b-soft text-agent-b",
+            "flex items-center gap-1.5 rounded-md px-2 py-1 text-[clamp(var(--fs-floor),2.2vh,1.05rem)] font-semibold tracking-wider uppercase",
+            state.simulation ? "bg-surface-2 text-muted-foreground" : "bg-agent-a-soft text-agent-a",
           )}
         >
           {state.simulation ? (
@@ -52,12 +53,12 @@ export function HeaderRow({ state }: { state: DebateState }) {
         </div>
         <div className="flex items-center gap-2">
           <StatusDot status={judgeOff ? "unknown" : state.judgeLive.connection} />
-          <span className="font-mono text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] text-muted-foreground">
+          <span className="font-mono text-[clamp(var(--fs-floor),2.2vh,1.05rem)] text-muted-foreground">
             judge · {judgeOff ? "disabled" : (state.judgeLive.resolvedModel ?? "unresolved")}
           </span>
         </div>
         {scored > 0 && !judgeOff ? (
-          <span className="text-[clamp(max(0.7rem,2.2vh),2.2vh,0.9rem)] tracking-widest text-judge uppercase">
+          <span className="text-[clamp(var(--fs-floor),2.2vh,1rem)] tracking-widest text-judge uppercase">
             {state.judging ? "Scoring…" : `Live · ${scored} turns scored`}
           </span>
         ) : null}
