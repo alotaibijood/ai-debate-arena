@@ -268,6 +268,7 @@ export function initialState(): DebateState {
     status: "intake",
     topic: "",
     category: TOPIC_CATEGORIES[0]!.id,
+    generatingTopic: false,
     round: 0,
     turnIndex: -1,
     activeAgent: null,
