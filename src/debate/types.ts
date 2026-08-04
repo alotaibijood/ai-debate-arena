@@ -127,6 +127,8 @@ export interface DebateState {
   status: DebateStatus;
   topic: string;
   category: string;
+  /** mocked "generating a topic…" state for the category tap */
+  generatingTopic: boolean;
   round: number;
   turnIndex: number;
   activeAgent: AgentId | null;
