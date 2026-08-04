@@ -63,7 +63,7 @@ export function ResourceTicker({ hardware }: { hardware: HardwareStats }) {
         value={hardware.gpuUtilization}
         label="GPU"
         detail={`${hardware.gpuUtilization}% util`}
-        color="var(--judge)"
+        color="var(--gpu)"
       />
       <Gauge
         value={memPct}
