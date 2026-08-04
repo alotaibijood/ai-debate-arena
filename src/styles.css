@@ -80,34 +80,39 @@
 
 :root {
   --radius: 0.75rem;
-  /* Booth palette — warm paper/parchment, light-first */
-  --background: oklch(0.936 0.021 82); /* soft cream */
-  --foreground: oklch(0.31 0.024 55); /* warm dark brown */
-  --surface: oklch(0.893 0.03 84); /* deeper warm neutral card */
-  --surface-2: oklch(0.848 0.036 85);
+  /* Single source of truth for the distance-legibility floor (~1.8vh). */
+  --fs-floor: max(0.75rem, 1.8vh);
+  /* Booth palette — Dell brand, dark and achromatic */
+  --background: oklch(0.205 0 0); /* #1A1A1A near-black, no hue */
+  --foreground: oklch(0.968 0 0); /* #F5F5F5 */
+  --surface: oklch(0.26 0 0); /* #242424 */
+  --surface-2: oklch(0.32 0 0);
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
-  --agent-a: oklch(0.598 0.155 44); /* deepened burnt-orange */
-  --agent-a-soft: oklch(0.598 0.155 44 / 16%);
-  --agent-b: oklch(0.535 0.088 182); /* deepened teal */
-  --agent-b-soft: oklch(0.535 0.088 182 / 16%);
-  --judge: oklch(0.635 0.108 79); /* muted gold */
-  --judge-soft: oklch(0.635 0.108 79 / 18%);
-  --primary: var(--judge);
-  --primary-foreground: oklch(0.97 0.014 84);
+  --agent-a: oklch(0.573 0.153 248); /* Dell Blue #0076CE */
+  --agent-a-soft: oklch(0.573 0.153 248 / 22%);
+  --agent-b: oklch(0.735 0 0); /* Dell Steel #AAAAAA */
+  --agent-b-soft: oklch(0.735 0 0 / 18%);
+  --judge: oklch(0.947 0 0); /* Gallery near-white #EFEFEF */
+  --judge-soft: oklch(0.947 0 0 / 14%);
+  --gpu: oklch(0.7 0.184 130); /* NVIDIA green — GPU gauge only */
+  --status-checking: oklch(0.72 0.11 78); /* muted amber */
+  --status-offline: oklch(0.58 0.14 27); /* muted red */
+  --primary: var(--agent-a);
+  --primary-foreground: oklch(0.99 0 0);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-2);
-  --muted-foreground: oklch(0.52 0.026 62); /* soft warm gray-brown */
+  --muted-foreground: oklch(0.63 0 0); /* #8A8A8A — dimmer than Agent B */
   --accent: var(--surface-2);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.545 0.2 26);
-  --destructive-foreground: oklch(0.98 0.005 90);
-  --border: oklch(0.31 0.024 55 / 14%);
-  --input: oklch(0.31 0.024 55 / 18%);
-  --ring: var(--judge);
+  --destructive: var(--status-offline);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: var(--agent-a);
   --chart-1: var(--agent-a);
   --chart-2: var(--agent-b);
   --chart-3: var(--judge);
@@ -115,12 +120,12 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--judge);
-  --sidebar-primary-foreground: oklch(0.97 0.014 84);
+  --sidebar-primary: var(--agent-a);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: var(--surface-2);
   --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.31 0.024 55 / 14%);
-  --sidebar-ring: var(--judge);
+  --sidebar-border: oklch(1 0 0 / 14%);
+  --sidebar-ring: var(--agent-a);
 }
 
 .dark {
