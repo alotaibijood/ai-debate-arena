@@ -42,21 +42,27 @@ type DebateControllerProp = ReturnType<typeof useDebate>;
 function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const { state } = ctrl;
   const active = state.activeAgent === id;
-  const cfg = state.agents[id];
   const hasBubble = active && state.currentTurn !== null;
+  const speaking = active && state.revealedWords > 0 && !state.paused;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
       <div className="h-[clamp(5rem,21vh,20rem)] w-[clamp(4.5rem,17vh,16rem)] shrink-0">
         <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
       </div>
-      <span
-        className={
-          "shrink-0 text-[clamp(max(0.85rem,2.4vh),2.6vh,1.75rem)] leading-none font-bold tracking-[0.18em] uppercase " +
-          (id === "alpha" ? "text-agent-a" : "text-agent-b")
-        }
-      >
-        {cfg.stance === "for" ? "For" : "Against"}
-      </span>
+      <div className="flex h-[clamp(0.9rem,2.4vh,1.75rem)] shrink-0 items-end gap-[3px]">
+        {speaking
+          ? [0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={
+                  "eq-bar block w-[clamp(3px,0.5vh,6px)] rounded-full " +
+                  (id === "alpha" ? "bg-agent-a" : "bg-agent-b")
+                }
+                style={{ height: "100%", animationDelay: `${i * 0.13}s` }}
+              />
+            ))
+          : null}
+      </div>
       <div
         className={
           "flex w-full items-center justify-center landscape:items-start " +
