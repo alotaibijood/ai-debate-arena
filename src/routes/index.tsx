@@ -135,15 +135,15 @@ function Arena() {
         </Button>
       </div>
 
-      <div className="px-3 pt-[clamp(0.2rem,0.8vh,0.6rem)]">
+      <div className="relative px-3 pt-[clamp(0.2rem,0.8vh,0.6rem)]">
         <HeaderRow state={state} />
       </div>
 
-      <div className="px-[clamp(0.75rem,4vw,3rem)] pt-[clamp(0.25rem,1vh,0.9rem)]">
+      <div className="relative px-[clamp(0.75rem,4vw,3rem)] pt-[clamp(0.25rem,1vh,0.9rem)]">
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
+      <main className="relative flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />
