@@ -15,36 +15,55 @@ import { CRITERIA } from "./types";
 
 export const TOPIC_CATEGORIES: TopicCategory[] = [
   {
-    id: "on-device",
-    label: "On-device AI",
+    id: "everyday-ai",
+    label: "AI in Everyday Life",
     topics: [
-      "This house believes AI models should run on-device, not in the cloud.",
-      "This house would trade model size for local inference every time.",
-      "This house believes a desk-side supercomputer ends the cloud GPU queue.",
-      "This house believes private data should never leave the building to be useful.",
+      "This house believes your personal assistant should work with the internet switched off.",
+      "This house would give every household a private AI that never shares what it hears.",
+      "This house believes an assistant that answers instantly beats one that answers perfectly.",
+      "This house would let AI read your calendar if it saved you an hour a day.",
+      "This house believes family photos should never be sent away to be organised.",
     ],
   },
   {
-    id: "work",
-    label: "Tech & work",
+    id: "business",
+    label: "Business & Strategy",
     topics: [
       "This house believes AI pair programmers make engineers better, not lazier.",
       "This house would let every employee build their own internal tools.",
       "This house believes open-weight models will out-compete closed ones.",
       "This house would put a human sign-off on every automated decision.",
+      "This house believes the four-day week is a competitive advantage, not a perk.",
     ],
   },
   {
-    id: "society",
-    label: "Everyday life",
+    id: "consumer-tech",
+    label: "Consumer Tech & Culture",
     topics: [
-      "This house believes self-driving cars should get their own city lanes.",
-      "This house would teach prompting before handwriting in primary school.",
-      "This house believes AI-generated art belongs in a gallery.",
-      "This house would give every household a personal AI assistant by default.",
+      "This house believes smartphones should drop physical buttons entirely.",
+      "This house would ship every device with privacy-first settings by default.",
+      "This house believes the repairable gadget will outsell the sealed one.",
+      "This house would trade a thinner laptop for a longer battery every time.",
+      "This house believes group chats have replaced the phone call for good.",
     ],
   },
 ];
+
+/** Mock stand-in for backend topic generation within a category. */
+export function generateTopicFor(categoryId: string, avoid?: string): string {
+  const pool = TOPIC_CATEGORIES.find((c) => c.id === categoryId)?.topics ?? ALL_TOPICS;
+  const options = pool.filter((t) => t !== avoid);
+  return options[Math.floor(Math.random() * options.length)] ?? pool[0]!;
+}
+
+/** Coin-flip FOR/AGAINST assignment, re-rolled at the start of every debate. */
+export function randomStances(): Record<AgentId, AgentConfig["stance"]> {
+  const alphaFor = Math.random() < 0.5;
+  return {
+    alpha: alphaFor ? "for" : "against",
+    beta: alphaFor ? "against" : "for",
+  };
+}
 
 export const ALL_TOPICS = TOPIC_CATEGORIES.flatMap((c) => c.topics);
 
@@ -249,6 +268,7 @@ export function initialState(): DebateState {
     status: "intake",
     topic: "",
     category: TOPIC_CATEGORIES[0]!.id,
+    generatingTopic: false,
     round: 0,
     turnIndex: -1,
     activeAgent: null,
