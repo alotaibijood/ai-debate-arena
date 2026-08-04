@@ -68,6 +68,9 @@
   --color-agent-b-soft: var(--agent-b-soft);
   --color-judge: var(--judge);
   --color-judge-soft: var(--judge-soft);
+  --color-gpu: var(--gpu);
+  --color-status-checking: var(--status-checking);
+  --color-status-offline: var(--status-offline);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
