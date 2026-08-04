@@ -185,6 +185,71 @@
   }
 }
 
+/*
+ * Distance-legibility floor. Unlayered on purpose: these rules must win over
+ * Tailwind's layered utilities (e.g. a shared Button's `text-sm`) so no text
+ * node can render below the single shared --fs-floor value.
+ */
+body,
+button,
+input,
+textarea,
+select,
+label {
+  font-size: max(1em, var(--fs-floor));
+}
+
+/* Ambient background: faint blue / steel radial glows behind everything. */
+@keyframes ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -2%, 0) scale(1.06);
+  }
+}
+
+@utility ambient-drift {
+  animation: ambient-drift 18s ease-in-out infinite;
+}
+
+@keyframes accent-slide {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@utility brand-accent-line {
+  background-image: linear-gradient(
+    90deg,
+    var(--agent-a),
+    var(--judge),
+    var(--agent-b),
+    var(--agent-a)
+  );
+  background-size: 200% 100%;
+  animation: accent-slide 14s linear infinite;
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@utility eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.7s ease-in-out infinite;
+}
+
 @keyframes blob-morph {
   0%,
   100% {
@@ -307,5 +372,9 @@
 }
 
 @utility ticker-track {
-  animation: ticker 42s linear infinite;
+  animation: ticker 90s linear infinite;
+}
+
+@utility ticker-paused {
+  animation-play-state: paused;
 }
