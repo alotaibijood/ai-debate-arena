@@ -33,5 +33,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-npm-full-chain.pem
-package-lock.json
