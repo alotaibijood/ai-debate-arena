@@ -354,7 +354,7 @@ export function JudgeAvatar({
       {/* neck column */}
       <rect x="54" y="106" width="12" height="14" rx="2" fill="currentColor" opacity="0.45" />
 
-      {/* hexagonal head — rigid geometry signals the impartial third entity */}
+      {/* pentagonal head — rigid geometry signals the impartial third entity */}
       <g
         style={{
           transition: "transform 500ms",
@@ -363,21 +363,30 @@ export function JudgeAvatar({
         }}
       >
         <path
-          d="M 60 20 L 102 45 L 102 93 L 60 118 L 18 93 L 18 45 Z"
-          fill="var(--surface)"
+          d="M 60 16 L 105 49 L 88 106 L 32 106 L 15 49 Z"
+          fill="var(--judge)"
           stroke="currentColor"
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
         <path
-          d="M 60 28 L 95 49 L 95 89 L 60 110 L 25 89 L 25 49 Z"
+          d="M 60 26 L 97 53 L 83 99 L 37 99 L 23 53 Z"
           fill="none"
-          stroke="currentColor"
+          stroke="var(--background)"
           strokeWidth="1.5"
-          opacity="0.25"
+          opacity="0.35"
           strokeLinejoin="round"
         />
-        <Features f={f} eyeCx={[45, 75]} eyeCy={70} browY={54} strokeWidth={3.5} blinkDur="6.2s" />
+        <g style={{ color: "var(--background)" }}>
+          <Features
+            f={f}
+            eyeCx={[46, 74]}
+            eyeCy={68}
+            browY={52}
+            strokeWidth={3.5}
+            blinkDur="6.2s"
+          />
+        </g>
       </g>
     </svg>
   );

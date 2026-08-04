@@ -42,21 +42,27 @@ type DebateControllerProp = ReturnType<typeof useDebate>;
 function AgentStage({ id, ctrl }: { id: AgentId; ctrl: DebateControllerProp }) {
   const { state } = ctrl;
   const active = state.activeAgent === id;
-  const cfg = state.agents[id];
   const hasBubble = active && state.currentTurn !== null;
+  const speaking = active && state.revealedWords > 0 && !state.paused;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(0.2rem,1vh,0.75rem)] landscape:justify-start">
       <div className="h-[clamp(5rem,21vh,20rem)] w-[clamp(4.5rem,17vh,16rem)] shrink-0">
         <AgentAvatar agent={id} emotion={state.emotions[id]} active={active} />
       </div>
-      <span
-        className={
-          "shrink-0 text-[clamp(max(0.85rem,2.4vh),2.6vh,1.75rem)] leading-none font-bold tracking-[0.18em] uppercase " +
-          (id === "alpha" ? "text-agent-a" : "text-agent-b")
-        }
-      >
-        {cfg.stance === "for" ? "For" : "Against"}
-      </span>
+      <div className="flex h-[clamp(0.9rem,2.4vh,1.75rem)] shrink-0 items-end gap-[3px]">
+        {speaking
+          ? [0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={
+                  "eq-bar block w-[clamp(3px,0.5vh,6px)] rounded-full " +
+                  (id === "alpha" ? "bg-agent-a" : "bg-agent-b")
+                }
+                style={{ height: "100%", animationDelay: `${i * 0.13}s` }}
+              />
+            ))
+          : null}
+      </div>
       <div
         className={
           "flex w-full items-center justify-center landscape:items-start " +
@@ -77,12 +83,47 @@ function Arena() {
   const [configOpen, setConfigOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
 
-  const winnerName =
-    state.winner === "draw" ? "Draw" : state.winner ? state.agents[state.winner].name : null;
-
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
-      <div className="flex items-center justify-between gap-2 px-3 pt-[clamp(0.25rem,1vh,0.75rem)]">
+    <div className="relative flex min-h-[100dvh] flex-col bg-background">
+      {/* ambient atmosphere — sits behind everything, never interactive */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div
+          className="ambient-drift absolute -top-[20%] -left-[15%] h-[70vh] w-[70vh] rounded-full"
+          style={{
+            background: "radial-gradient(circle, var(--agent-a-soft), transparent 65%)",
+            opacity: 0.55,
+          }}
+        />
+        <div
+          className="ambient-drift absolute -right-[18%] -bottom-[25%] h-[65vh] w-[65vh] rounded-full"
+          style={{
+            background: "radial-gradient(circle, var(--agent-b-soft), transparent 65%)",
+            opacity: 0.35,
+            animationDelay: "-7s",
+          }}
+        />
+        <svg className="absolute top-0 left-0 h-40 w-40 text-agent-a/25" viewBox="0 0 100 100">
+          <path d="M0 28 H28 V0" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M0 52 H52 V0" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+        </svg>
+        <svg
+          className="absolute right-0 bottom-0 h-40 w-40 text-agent-b/20"
+          viewBox="0 0 100 100"
+        >
+          <path d="M100 72 H72 V100" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M100 48 H48 V100"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            opacity="0.6"
+          />
+        </svg>
+      </div>
+
+      <div aria-hidden className="brand-accent-line h-[3px] w-full shrink-0" />
+
+      <div className="relative flex items-center justify-between gap-2 px-3 pt-[clamp(0.25rem,1vh,0.75rem)]">
         <Button variant="ghost" size="sm" className="shrink-0 gap-2" onClick={() => setConfigOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" />
           <span className="hidden sm:inline">Configure</span>
@@ -94,46 +135,57 @@ function Arena() {
         </Button>
       </div>
 
-      <div className="px-3 pt-[clamp(0.2rem,0.8vh,0.6rem)]">
+      <div className="relative px-3 pt-[clamp(0.2rem,0.8vh,0.6rem)]">
         <HeaderRow state={state} />
       </div>
 
-      <div className="px-[clamp(0.75rem,4vw,3rem)] pt-[clamp(0.25rem,1vh,0.9rem)]">
+      <div className="relative px-[clamp(0.75rem,4vw,3rem)] pt-[clamp(0.25rem,1vh,0.9rem)]">
         <LeanIndicator state={state} />
       </div>
 
-      <main className="flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
+      <main className="relative flex min-h-0 flex-1 flex-col items-stretch justify-evenly gap-[clamp(0.4rem,1.5vh,1.5rem)] px-[clamp(0.75rem,3vw,2.5rem)] py-[clamp(0.25rem,0.8vh,0.9rem)] landscape:flex-row landscape:items-stretch landscape:justify-center">
         <AgentStage id="alpha" ctrl={ctrl} />
         <div className="hidden w-px bg-border landscape:block" />
         <AgentStage id="beta" ctrl={ctrl} />
       </main>
 
-      {state.status === "complete" && winnerName ? (
-        <div className="rise-in winner-sheen mx-3 mb-[clamp(0.2rem,0.8vh,0.6rem)] rounded-2xl border border-judge bg-judge-soft px-4 py-[clamp(0.35rem,1.2vh,1rem)] text-center">
+      {state.status === "complete" && state.winner ? (
+        <div className="rise-in winner-sheen relative mx-3 mb-[clamp(0.2rem,0.8vh,0.6rem)] rounded-2xl border border-judge bg-judge-soft px-4 py-[clamp(0.35rem,1.2vh,1rem)] text-center">
           <Trophy className="mx-auto mb-1 h-[clamp(1rem,2.4vh,1.6rem)] w-[clamp(1rem,2.4vh,1.6rem)] text-judge" />
-          <p className="text-[clamp(0.5rem,1vh,0.7rem)] tracking-[0.3em] text-muted-foreground uppercase">
+          <p className="text-[clamp(var(--fs-floor),2vh,1rem)] tracking-[0.3em] text-muted-foreground uppercase">
             Verdict
           </p>
-          <p className="text-[clamp(1rem,3vh,2rem)] font-bold text-judge">{winnerName} wins</p>
+          {state.winner === "draw" ? (
+            <p className="text-[clamp(1.1rem,3.2vh,2.2rem)] font-bold text-judge">Draw</p>
+          ) : (
+            <p className="text-[clamp(1.1rem,3.2vh,2.2rem)] font-bold text-judge">
+              {state.agents[state.winner].name} wins
+            </p>
+          )}
         </div>
       ) : null}
 
       {state.status === "intake" || state.status === "complete" ? (
-        <div className="px-3 pb-[clamp(0.15rem,0.6vh,0.5rem)]">
+        <div className="relative px-3 pb-[clamp(0.15rem,0.6vh,0.5rem)]">
           <IntakeBar
-            onStart={ctrl.start}
+            topic={state.topic}
+            generating={state.generatingTopic}
             category={state.category}
-            onCategoryChange={ctrl.setCategory}
+            onGenerate={ctrl.generateTopic}
+            onPickTopic={ctrl.pickTopic}
+            onStart={() => ctrl.start()}
             showTicker={state.status === "intake"}
           />
         </div>
       ) : null}
 
-      <div className="px-3 pb-[clamp(0.15rem,0.5vh,0.4rem)]">
+      <div className="relative px-3 pb-[clamp(0.15rem,0.5vh,0.4rem)]">
         <ControlBar ctrl={ctrl} />
       </div>
 
-      <ResourceTicker hardware={state.hardware} />
+      <div className="relative">
+        <ResourceTicker hardware={state.hardware} />
+      </div>
 
       <Configurator open={configOpen} onOpenChange={setConfigOpen} ctrl={ctrl} />
       <DevConsole open={devOpen} onOpenChange={setDevOpen} state={state} />

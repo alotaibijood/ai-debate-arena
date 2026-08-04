@@ -1,7 +1,39 @@
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { AgentId, DebateState } from "@/debate/types";
 import { StatusDot } from "./HeaderRow";
 import { agentTheme } from "./tokens";
+
+/**
+ * One interpolated source of truth for "where is the lean right now".
+ * Both the marker and the trail read this same number on every frame — no
+ * independent CSS transitions, so they can never drift apart mid-animation.
+ */
+function useAnimatedLean(target: number) {
+  const [value, setValue] = useState(target);
+  const valueRef = useRef(target);
+  const targetRef = useRef(target);
+  targetRef.current = target;
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const diff = targetRef.current - valueRef.current;
+      if (Math.abs(diff) > 0.0005) {
+        valueRef.current += diff * 0.08;
+        setValue(valueRef.current);
+      } else if (valueRef.current !== targetRef.current) {
+        valueRef.current = targetRef.current;
+        setValue(valueRef.current);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return value;
+}
 
 function AgentIdentity({ state, id }: { state: DebateState; id: AgentId }) {
   const cfg = state.agents[id];
@@ -14,7 +46,7 @@ function AgentIdentity({ state, id }: { state: DebateState; id: AgentId }) {
         {id === "alpha" ? <StatusDot status={live.connection} /> : null}
         <span
           className={cn(
-            "truncate text-[clamp(max(0.85rem,2.6vh),2.8vh,1.6rem)] leading-none font-bold tracking-[0.14em] uppercase",
+            "truncate text-[clamp(max(0.9rem,2.6vh),2.8vh,1.6rem)] leading-none font-bold tracking-[0.14em] uppercase",
             t.text,
           )}
         >
@@ -25,14 +57,14 @@ function AgentIdentity({ state, id }: { state: DebateState; id: AgentId }) {
       <div className="flex items-center gap-2">
         <span
           className={cn(
-            "rounded-full px-2 py-[0.1rem] text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] font-bold tracking-[0.2em] uppercase",
+            "rounded-full px-2 py-[0.1rem] text-[clamp(var(--fs-floor),2.2vh,1.05rem)] font-bold tracking-[0.2em] uppercase",
             t.softBg,
             t.text,
           )}
         >
           {cfg.stance === "for" ? "For" : "Against"}
         </span>
-        <span className="truncate font-mono text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] text-muted-foreground">
+        <span className="truncate font-mono text-[clamp(var(--fs-floor),2.2vh,1.05rem)] text-muted-foreground">
           {live.resolvedModel ?? cfg.model}
         </span>
       </div>
@@ -41,15 +73,16 @@ function AgentIdentity({ state, id }: { state: DebateState; id: AgentId }) {
 }
 
 export function LeanIndicator({ state }: { state: DebateState }) {
-  const pct = ((state.lean + 1) / 2) * 100;
-  const toward = state.lean < -0.02 ? "alpha" : state.lean > 0.02 ? "beta" : "even";
-  const intensity = Math.min(1, Math.abs(state.lean) * 1.6);
+  const lean = useAnimatedLean(state.lean);
+  const pct = ((lean + 1) / 2) * 100;
+  const toward = lean < -0.02 ? "alpha" : lean > 0.02 ? "beta" : "even";
+  const intensity = Math.min(1, Math.abs(lean) * 1.6);
 
   return (
     <div className="w-full">
       <div className="mb-[0.3rem] grid grid-cols-[1fr_auto_1fr] items-end gap-3">
         <AgentIdentity state={state} id="alpha" />
-        <span className="text-[clamp(max(0.7rem,2.2vh),2.2vh,0.95rem)] font-semibold tracking-[0.28em] text-muted-foreground uppercase">
+        <span className="text-[clamp(var(--fs-floor),2.2vh,1.05rem)] font-semibold tracking-[0.28em] text-muted-foreground uppercase">
           Who's winning
         </span>
         <AgentIdentity state={state} id="beta" />
@@ -64,15 +97,15 @@ export function LeanIndicator({ state }: { state: DebateState }) {
               "linear-gradient(90deg, var(--agent-a) 0%, var(--agent-a-soft) 34%, var(--surface-2) 50%, var(--agent-b-soft) 66%, var(--agent-b) 100%)",
           }}
         >
+          {/* single element, centre-anchored scaleX driven by the same `lean` */}
           <div
-            className="absolute inset-y-0 transition-all duration-700 ease-out"
+            className="absolute inset-y-0 left-1/2 w-1/2 origin-left"
             style={{
-              left: `${Math.min(50, pct)}%`,
-              width: `${Math.abs(pct - 50)}%`,
+              transform: `scaleX(${Math.abs(lean)}) scaleX(${lean < 0 ? -1 : 1})`,
               background:
                 toward === "alpha"
-                  ? "linear-gradient(90deg, var(--agent-a), transparent)"
-                  : "linear-gradient(270deg, var(--agent-b), transparent)",
+                  ? "linear-gradient(270deg, var(--agent-a), transparent)"
+                  : "linear-gradient(90deg, var(--agent-b), transparent)",
               opacity: 0.5 + intensity * 0.5,
             }}
           />
@@ -81,7 +114,7 @@ export function LeanIndicator({ state }: { state: DebateState }) {
         <div className="absolute top-1/2 left-1/2 h-[clamp(1rem,2.4vh,1.7rem)] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-border" />
 
         <div
-          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-out"
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${pct}%` }}
         >
           <div
@@ -112,7 +145,7 @@ export function LeanIndicator({ state }: { state: DebateState }) {
 
       <div className="mt-[0.25rem] h-[clamp(1.6rem,4vh,2.8rem)] text-center">
         {state.currentRationale ? (
-          <span className="rise-in text-[clamp(1.1rem,3.4vh,2.2rem)] leading-none font-bold tracking-wide text-judge uppercase">
+          <span className="rise-in text-[clamp(1.2rem,3.6vh,2.4rem)] leading-none font-bold tracking-wide text-judge uppercase">
             “{state.currentRationale}”
           </span>
         ) : null}
